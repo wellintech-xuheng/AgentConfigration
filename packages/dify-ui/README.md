@@ -312,9 +312,7 @@ Set the Base UI test flag in a Vitest setup file to skip those waits:
 
 `packages/dify-ui/vitest.setup.ts` already applies this for primitive tests.
 
-See [component authoring rules] for:
-
-- Component authoring rules (one-component-per-folder, `cva` + `cn`, relative imports inside the package, subpath imports from consumers).
+Component authoring follows one-component-per-folder, `cva` + `cn`, relative imports inside the package, and subpath imports from consumers.
 
 ## Not part of this package
 
@@ -330,5 +328,4 @@ See [component authoring rules] for:
 [Base UI]: https://base-ui.com/react
 [Input Group composition contract]: ./src/input-group/README.md
 [Overlay & portal contract]: #overlay--portal-contract
-[component authoring rules]: ./AGENTS.md
 [web overlay guide]: ../../web/docs/overlay.md

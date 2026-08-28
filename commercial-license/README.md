@@ -1,12 +1,16 @@
-# Dify commercial license components
+# Agent Configuration license components
 
-This directory contains the separately developed Windows host authorization agent, Docker license gateway, shared protocol core and their tests.
+This directory contains the Windows host authorization agent, Docker license gateway, shared protocol core, deployment scripts and their tests.
 
-Security boundaries and accepted limitations are documented in:
+The authorization boundary provides:
 
-- `../docs/specs/2026-08-26-windows-offline-license-design.md`
-- `../docs/decisions/2026-08-26-commercial-license-dotnet.md`
+- strict Windows machine and device-public-key binding;
+- permanent and term licenses;
+- a fixed seven-day grace period for expired term licenses;
+- basic trusted-time rollback detection;
+- mTLS communication between the Windows Agent and Docker Gateway;
+- fail-closed enforcement by the Gateway and application services.
 
 The production issuer private key and production signing tool are intentionally not part of this repository. Test keys are RFC test vectors restricted to test projects and must never be configured as production trust anchors.
 
-The repository root `LICENSE` remains applicable to Dify source. Final commercial terms for newly developed components require the distributor's legal identity and legal review before public release.
+Installation and license acquisition are documented in `../docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md`. The repository root `LICENSE` and `THIRD-PARTY-NOTICES.md` remain applicable. Final commercial terms for newly developed components require the distributor's legal identity and legal review before public release.

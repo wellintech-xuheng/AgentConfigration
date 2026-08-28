@@ -10,12 +10,8 @@ const eslintFix =
   'eslint --fix --pass-on-unpruned-suppressions --no-error-on-unmatched-pattern --no-warn-ignored'
 
 const nonFrontendIgnores = [
-  '.agents/**',
-  '.devcontainer/**',
   '/*.md',
   'api/**',
-  'codecov.yml',
-  'depot.json',
   'dify-agent/**',
   'docker/**',
   'docs/**',
@@ -50,7 +46,6 @@ export default defineConfig({
     [lintFiles]: checkFix,
     [eslintFiles]: [eslintFix, formatFix],
     [formatOnlyFiles]: formatFix,
-    '.vite-hooks/*': 'sh -n',
   },
   fmt: {
     ignorePatterns: [...nonFrontendIgnores, ...generatedIgnores, ...formatterUnstableInputs],

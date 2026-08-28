@@ -6,6 +6,6 @@
 - Source worktree: separate protected upstream worktree
 - Source protection: commercial development must not modify the source worktree or its Docker runtime data.
 - Target runtime: Windows + Docker Desktop, single workstation, single Dify workspace.
-- Current task: source candidate complete; awaiting an explicit new repository destination and push authorization.
-- Checkpoint ID: `commercial-license-011`
+- Current task: Agent Configuration product README validated; publishing its independent GitHub checkpoint.
+- Checkpoint ID: `commercial-license-012`
 - Last verified: `2026-08-28`

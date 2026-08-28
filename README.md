@@ -1,231 +1,133 @@
-![cover-v5-optimized](./images/GitHub_README_if.png)
-
-> **Windows 离线商业发行版开发分支**：此仓库增加了 Windows + Docker Desktop 机器绑定授权、单工作区限制和前端离线模式。首次部署请先阅读 [商业版部署指南](./docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md)。公开仓库不包含签发私钥、客户授权、运行数据库或知识库数据。
->
-> 本发布候选验证并固定的是默认 PostgreSQL + Weaviate 部署路径和 API、Web、授权 Gateway 三张定制镜像。Compose 中继承的可选数据库/向量库 profile 不属于本候选的镜像固定或端到端验收范围。上传自有仓库时应将本商业分支设为默认分支并先禁用不需要的上游工作流；此工作区的 `origin` 属于上游 Dify，必须使用新的显式仓库 URL，禁止直接 `git push origin`。
-
-<p align="center">
-  <a href="https://cloud.dify.ai">Dify Cloud</a> ·
-  <a href="https://docs.dify.ai/getting-started/install-self-hosted">Self-hosting</a> ·
-  <a href="https://docs.dify.ai">Documentation</a> ·
-  <a href="https://dify.ai/pricing">Dify edition overview</a>
-</p>
-
-<p align="center">
-    <a href="https://dify.ai" target="_blank">
-        <img alt="Static Badge" src="https://img.shields.io/badge/Product-F04438"></a>
-    <a href="https://dify.ai/pricing" target="_blank">
-        <img alt="Static Badge" src="https://img.shields.io/badge/free-pricing?logo=free&color=%20%23155EEF&label=pricing&labelColor=%20%23528bff"></a>
-    <a href="https://discord.gg/FngNHpbcY7" target="_blank">
-        <img src="https://img.shields.io/discord/1082486657678311454?logo=discord&labelColor=%20%235462eb&logoColor=%20%23f5f5f5&color=%20%235462eb"
-            alt="chat on Discord"></a>
-    <a href="https://reddit.com/r/difyai" target="_blank">
-        <img src="https://img.shields.io/reddit/subreddit-subscribers/difyai?style=plastic&logo=reddit&label=r%2Fdifyai&labelColor=white"
-            alt="join Reddit"></a>
-    <a href="https://twitter.com/intent/follow?screen_name=dify_ai" target="_blank">
-        <img src="https://img.shields.io/twitter/follow/dify_ai?logo=X&color=%20%23f5f5f5"
-            alt="follow on X(Twitter)"></a>
-    <a href="https://www.linkedin.com/company/langgenius/" target="_blank">
-        <img src="https://custom-icon-badges.demolab.com/badge/LinkedIn-0A66C2?logo=linkedin-white&logoColor=fff"
-            alt="follow on LinkedIn"></a>
-    <a href="https://hub.docker.com/u/langgenius" target="_blank">
-        <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/langgenius/dify-web?labelColor=%20%23FDB062&color=%20%23f79009"></a>
-    <a href="https://github.com/langgenius/dify/graphs/commit-activity" target="_blank">
-        <img alt="Commits last month" src="https://img.shields.io/github/commit-activity/m/langgenius/dify?labelColor=%20%2332b583&color=%20%2312b76a"></a>
-    <a href="https://github.com/langgenius/dify/" target="_blank">
-        <img alt="Issues closed" src="https://img.shields.io/github/issues-search?query=repo%3Alanggenius%2Fdify%20is%3Aclosed&label=issues%20closed&labelColor=%20%237d89b0&color=%20%235d6b98"></a>
-    <a href="https://github.com/langgenius/dify/discussions/" target="_blank">
-        <img alt="Discussion posts" src="https://img.shields.io/github/discussions/langgenius/dify?labelColor=%20%239b8afb&color=%20%237a5af8"></a>
-    <a href="https://insights.linuxfoundation.org/project/langgenius-dify" target="_blank">
-        <img alt="LFX Health Score" src="https://insights.linuxfoundation.org/api/badge/health-score?project=langgenius-dify"></a>
-    <a href="https://insights.linuxfoundation.org/project/langgenius-dify" target="_blank">
-        <img alt="LFX Contributors" src="https://insights.linuxfoundation.org/api/badge/contributors?project=langgenius-dify"></a>
-    <a href="https://insights.linuxfoundation.org/project/langgenius-dify" target="_blank">
-        <img alt="LFX Active Contributors" src="https://insights.linuxfoundation.org/api/badge/active-contributors?project=langgenius-dify"></a>
-</p>
-
-<p align="center">
-  <a href="./README.md"><img alt="README in English" src="https://img.shields.io/badge/English-d9d9d9"></a>
-  <a href="./docs/zh-TW/README.md"><img alt="繁體中文文件" src="https://img.shields.io/badge/繁體中文-d9d9d9"></a>
-  <a href="./docs/zh-CN/README.md"><img alt="简体中文文件" src="https://img.shields.io/badge/简体中文-d9d9d9"></a>
-  <a href="./docs/ja-JP/README.md"><img alt="日本語のREADME" src="https://img.shields.io/badge/日本語-d9d9d9"></a>
-  <a href="./docs/es-ES/README.md"><img alt="README en Español" src="https://img.shields.io/badge/Español-d9d9d9"></a>
-  <a href="./docs/fr-FR/README.md"><img alt="README en Français" src="https://img.shields.io/badge/Français-d9d9d9"></a>
-  <a href="./docs/tlh/README.md"><img alt="README tlhIngan Hol" src="https://img.shields.io/badge/Klingon-d9d9d9"></a>
-  <a href="./docs/ko-KR/README.md"><img alt="README in Korean" src="https://img.shields.io/badge/한국어-d9d9d9"></a>
-  <a href="./docs/ar-SA/README.md"><img alt="README بالعربية" src="https://img.shields.io/badge/العربية-d9d9d9"></a>
-  <a href="./docs/tr-TR/README.md"><img alt="Türkçe README" src="https://img.shields.io/badge/Türkçe-d9d9d9"></a>
-  <a href="./docs/vi-VN/README.md"><img alt="README Tiếng Việt" src="https://img.shields.io/badge/Ti%E1%BA%BFng%20Vi%E1%BB%87t-d9d9d9"></a>
-  <a href="./docs/de-DE/README.md"><img alt="README in Deutsch" src="https://img.shields.io/badge/German-d9d9d9"></a>
-  <a href="./docs/it-IT/README.md"><img alt="README in Italiano" src="https://img.shields.io/badge/Italiano-d9d9d9"></a>
-  <a href="./docs/pt-BR/README.md"><img alt="README em Português do Brasil" src="https://img.shields.io/badge/Portugu%C3%AAs%20do%20Brasil-d9d9d9"></a>
-  <a href="./docs/sl-SI/README.md"><img alt="README Slovenščina" src="https://img.shields.io/badge/Sloven%C5%A1%C4%8Dina-d9d9d9"></a>
-  <a href="./docs/bn-BD/README.md"><img alt="README in বাংলা" src="https://img.shields.io/badge/বাংলা-d9d9d9"></a>
-  <a href="./docs/hi-IN/README.md"><img alt="README in हिन्दी" src="https://img.shields.io/badge/Hindi-d9d9d9"></a>
-</p>
+# Agent Configuration 智能体低代码组态平台
 
-Dify is an open-source LLM app development platform. Its intuitive interface combines AI workflow, RAG pipeline, agent capabilities, model management, observability features (including [Opik](https://www.comet.com/docs/opik/integrations/dify), [Langfuse](https://docs.langfuse.com), and [Arize Phoenix](https://docs.arize.com/phoenix)) and more, letting you quickly go from prototype to production. Here's a list of the core features:
+Agent Configuration 是面向企业私有化部署的智能体应用开发平台。平台通过可视化画布和低代码组态方式，帮助用户快速创建工作流、对话流、Agent 和知识库应用，并可连接 TDengine IDMP 模型及企业现有业务系统。
 
-## Windows commercial quick start
+本版本面向 Windows + Docker Desktop 部署，采用严格机器绑定的离线授权机制。未取得有效授权时，系统仅开放授权页面，不开放业务功能。
 
-> Before installing Dify, make sure your machine meets the following minimum system requirements:
->
-> - CPU >= 2 Core
-> - RAM >= 4 GiB
+## 核心能力
 
-<br/>
+### 低代码智能应用组态
 
-This repository cannot be started by copying `.env.example` and running Compose directly. Its API, workers and reverse proxy fail closed until the Windows Agent is installed and a machine-bound license is uploaded.
+- **Workflow 工作流**：通过可视化节点编排模型、代码、条件分支、变量、工具和外部接口，适合自动化任务和业务流程。
+- **Chatflow 对话流**：构建支持上下文、多轮问答、知识检索、问题分类和流式输出的对话应用。
+- **Agent 智能体**：使用 Function Calling 或 ReAct 等方式，让模型根据任务自主选择并调用工具。
+- **知识库与 RAG**：导入企业文档，完成分段、索引、向量检索、召回和基于知识的问答。
+- **DSL 导入导出**：应用可以导出为 DSL 文件，便于备份、迁移、复用和版本管理。
 
-Use an elevated PowerShell 7.4+ (`pwsh`) window and follow the complete [Windows + Docker Desktop commercial deployment guide](./docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md). The supported order is:
+### TDengine IDMP 模型支持
 
-1. Install the Windows licensing Agent and collect this machine's request file.
-2. Obtain a signed permanent or term license for that request.
-3. Run `Prepare-CommercialDeployment.ps1` to generate local secrets and deployment configuration.
-4. Build and start the versioned local images with Docker Compose.
-5. Open `/license`, upload the license, and continue to the single-workspace setup.
+平台支持通过本地 `tdengine_idmp` 模型插件接入 TDengine IDMP 智能问答能力，可在 Chatflow、Workflow 或 Agent 中作为模型节点使用：
 
-The repository intentionally contains no issuer private key, customer license, runtime `.env`, database, vector data, or knowledge-base content. A license copied from another machine will not authorize this installation.
+- 支持 IDMP 智能问答模型；
+- 支持流式返回回答；
+- 支持在同一个应用会话中持续复用 IDMP 会话上下文；
+- 支持将 IDMP 作为复杂应用中的一个分支，与知识库、其他模型和业务规则组合；
+- 提供脱敏 DSL 示例，参见 [`examples/dsl`](./examples/dsl/README.md)。
 
-#### Seeking help
+IDMP 插件包、IDMP API Key、服务地址和生产凭据由部署方另行提供，不包含在本公开源码仓库中。
 
-Please refer to our [FAQ](https://docs.dify.ai/getting-started/install-self-hosted/faqs) if you encounter problems setting up Dify. Reach out to [the community and us](#community--contact) if you are still having issues.
+### 第三方系统便捷集成
 
-> Upstream Community deployment instructions do not bypass this repository's commercial authorization gate.
+平台提供多种集成方式，可将已有业务系统、数据服务和自动化工具接入智能应用：
 
-## Key features
+- 使用 OpenAPI/Swagger 定义创建自定义工具；
+- 使用 HTTP 请求节点调用 REST API；
+- 使用 Webhook 和触发器接收第三方事件；
+- 使用本地插件包扩展模型、工具、数据源和触发器；
+- 通过应用 API 将已发布的 Workflow、Chatflow 或 Agent 嵌入现有产品；
+- 通过变量、代码节点、模板节点和条件分支完成数据转换与业务编排。
 
-**1. Workflow**:
-Build and test powerful AI workflows on a visual canvas, leveraging all the following features and beyond.
+公开部署默认关闭 Marketplace、模板市场、GitHub 在线插件安装和在线更新。经审核的插件应使用本地 `.difypkg` 文件安装。
 
-**2. Comprehensive model support**:
-Seamless integration with hundreds of proprietary / open-source LLMs from dozens of inference providers and self-hosted solutions, covering GPT, Mistral, Llama3, and any OpenAI API-compatible models. A full list of supported model providers can be found [here](https://docs.dify.ai/getting-started/readme/model-providers).
+## 获取授权
 
-![providers-v5](https://github.com/langgenius/dify/assets/13230914/5a17bdbe-097a-4100-8363-40255b70f6e3)
+### 授权类型
 
-**3. Prompt IDE**:
-Intuitive interface for crafting prompts, comparing model performance, and adding additional features such as text-to-speech to a chat-based app.
+平台支持两种授权：
 
-**4. RAG Pipeline**:
-Extensive RAG capabilities that cover everything from document ingestion to retrieval, with out-of-box support for text extraction from PDFs, PPTs, and other common document formats.
+- **永久授权**：授权本身没有到期日；
+- **期限授权**：在授权有效期内使用，到期后提供固定 7 天宽限期，宽限期结束后锁定业务入口。
 
-**5. Agent capabilities**:
-You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL·E, Stable Diffusion and WolframAlpha.
+每份授权与当前 Windows 机器的机器码和设备公钥严格绑定。机器码变化，或者将授权文件、Docker 数据卷复制到另一台电脑，都不能使另一台电脑获得授权。系统同时提供基础时间回拨检测，授权文件被修改或可信授权状态损坏时将拒绝运行。
 
-**6. LLMOps**:
-Monitor and analyze application logs and performance over time. You could continuously improve prompts, datasets, and models based on production data and annotations.
+每台授权机器仅允许创建一个工作区。
 
-**7. Backend-as-a-Service**:
-All of Dify's offerings come with corresponding APIs, so you could effortlessly integrate Dify into your own business logic.
+### 授权申请流程
 
-## Using Dify
+授权签发私钥不包含在本仓库中，本公开仓库也不提供在线自助签发。请通过软件供应方、购买渠道或项目负责人申请授权。
 
-- **Cloud <br/>**
-  We host a [Dify Cloud](https://dify.ai) service for anyone to try with zero setup. It provides all the capabilities of the self-deployed version, and includes 200 free GPT-4 calls in the sandbox plan. If you run into issues with Dify Cloud, [contact our Cloud support team](mailto:cloud@dify.ai?subject=%5BGitHub%5DDify%20Cloud%20Support).
+1. 准备以下环境：
 
-- **Self-hosting Dify Community Edition<br/>**
-  Quickly get Dify running in your environment with this [starter guide](#quick-start).
-  Use our [documentation](https://docs.dify.ai) for further references and more in-depth instructions.
+   - Windows 10/11 或 Windows Server；
+   - Docker Desktop，并切换为 Linux 容器；
+   - .NET 8 SDK；
+   - PowerShell 7.4 或更高版本。
 
-- **Dify for enterprise / organizations<br/>**
-  We provide additional enterprise-centric features. [Send us an email](mailto:business@dify.ai?subject=%5BGitHub%5DBusiness%20License%20Inquiry) to discuss your enterprise needs. <br/>
+2. 使用管理员权限打开 `pwsh`，在仓库根目录安装授权代理：
 
-## Staying ahead
+   ```powershell
+   pwsh -File .\commercial-license\scripts\Install-WindowsAgent.ps1
+   ```
 
-Star Dify on GitHub and be instantly notified of new releases.
+3. 生成本机授权申请文件：
 
-![star-us](https://github.com/langgenius/dify/assets/13230914/b823edc1-6388-4e25-ad45-2f6b187adbb4)
+   ```powershell
+   pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json
+   ```
 
-## Advanced Setup
+4. 将生成的 `license-request.json` 交给授权提供方，并说明需要永久授权还是期限授权。申请文件只包含机器码和设备公钥，不包含设备私钥。
 
-### Custom configurations
+5. 授权提供方返回签名后的 JSON 授权文件。启动平台后打开 `/license`，选择该文件并上传。
 
-If you need to customize the configuration, edit `docker/.env`. The essential startup defaults live in [`docker/.env.example`](docker/.env.example), and optional advanced variables are split under `docker/envs/` by theme. After making any changes, re-run `docker compose up -d` from the `docker` directory. You can find the full list of available environment variables [here](https://docs.dify.ai/getting-started/install-self-hosted/environments).
+6. 授权校验成功后刷新页面，即可进入平台并创建唯一工作区。
 
-### Metrics Monitoring with Grafana
+> 不要修改授权申请文件或授权文件。授权文件只能在生成该申请文件的原 Windows 机器上使用。
 
-Import the dashboard to Grafana, using Dify's PostgreSQL database as data source, to monitor metrics in granularity of apps, tenants, messages, and more.
+## 快速部署
 
-- [Grafana Dashboard by @bowenliang123](https://github.com/bowenliang123/dify-grafana-dashboard)
+获取授权申请文件后，继续生成本机部署配置：
 
-### Deployment with Kubernetes
+```powershell
+pwsh -File .\commercial-license\scripts\Prepare-CommercialDeployment.ps1
+```
 
-If you'd like to configure a highly available setup, there are community-contributed [Helm Charts](https://helm.sh/) and YAML files which allow Dify to be deployed on Kubernetes.
+如需设置固定的首次管理员密码，可在本机编辑 `docker/.env` 中的 `INIT_PASSWORD`。不要将生成的 `.env`、授权文件或任何私钥提交到 Git。
 
-- [Helm Chart by @LeoQuote](https://github.com/douban/charts/tree/master/charts/dify)
-- [Helm Chart by @BorisPolonsky](https://github.com/BorisPolonsky/dify-helm)
-- [Helm Chart by @magicsong](https://github.com/magicsong/ai-charts)
-- [YAML file by @Winson-030](https://github.com/Winson-030/dify-kubernetes)
-- [YAML file by @wyy-holding](https://github.com/wyy-holding/dify-k8s)
-- [🚀 NEW! YAML files (Supports Dify v1.6.0) by @Zhoneym](https://github.com/Zhoneym/DifyAI-Kubernetes)
+构建并启动全部服务：
 
-#### Using Terraform for Deployment
+```powershell
+docker compose -p dify-commercial -f .\docker\docker-compose.yaml up -d --build
+```
 
-Deploy Dify to Cloud Platform with a single click using [terraform](https://www.terraform.io/)
+浏览器访问部署地址。首次访问时按照授权页面提示上传授权文件，然后完成工作区初始化。
 
-##### Azure Global
+完整安装、证书续期、升级和故障排查请阅读：[Windows + Docker Desktop 部署指南](./docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md)。
 
-- [Azure Terraform by @nikawang](https://github.com/nikawang/dify-azure-terraform)
+## 数据安全与日常运维
 
-##### Google Cloud
+- `docker compose down` 不会删除具名数据卷；不要附加 `-v`。
+- 升级前应备份 Docker 数据卷和 `%ProgramData%\DifyCommercialLicense`。
+- 不要删除、复制或手工修改 `%ProgramData%\DifyCommercialLicense`。
+- 授权锁定不会主动删除工作流、对话流、知识库或其他业务数据。
+- 源码仓库不包含客户授权、生产签发私钥、数据库、知识库、向量数据、账号或历史会话。
 
-- [Google Cloud Terraform by @sotazum](https://github.com/DeNA/dify-google-cloud-terraform)
+## 示例应用
 
-#### Using AWS CDK for Deployment
+[`examples/dsl`](./examples/dsl/README.md) 提供经过脱敏的应用 DSL 示例，包括 IDMP 模型调用和多分支智能助手示例。示例不会在部署时自动导入；使用前需安装相应的本地插件并配置自己的服务凭据。
 
-Deploy Dify to AWS with [CDK](https://aws.amazon.com/cdk/)
+## 文档
 
-##### AWS
+- [Windows + Docker Desktop 部署指南](./docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md)
+- [商业发行检查清单](./docs/commercial/RELEASE-CHECKLIST.md)
+- [授权组件说明](./commercial-license/README.md)
+- [第三方依赖声明](./commercial-license/THIRD-PARTY-NOTICES.md)
 
-- [AWS CDK by @KevinZhao (EKS based)](https://github.com/aws-samples/solution-for-deploying-dify-on-aws)
-- [AWS CDK by @tmokmss (ECS based)](https://github.com/aws-samples/dify-self-hosted-on-aws)
+## 支持范围
 
-#### Using Alibaba Cloud Computing Nest
+当前发布候选验证的默认部署路径为 PostgreSQL + Weaviate，并包含 API、Web 和授权 Gateway 三张定制镜像。其他可选数据库、向量库或云服务 Profile 不在当前默认验收范围内，需要部署方自行完成兼容性验证。
 
-Quickly deploy Dify to Alibaba cloud with [Alibaba Cloud Computing Nest](https://computenest.console.aliyun.com/service/instance/create/default?type=user&ServiceName=Dify%E7%A4%BE%E5%8C%BA%E7%89%88)
+本授权体系属于普通商业防护，不承诺抵抗拥有 Windows 管理员权限并能够修改源码、替换二进制文件和重新构建全部组件的攻击者。
 
-#### Using Alibaba Cloud Data Management
+## 许可证与声明
 
-One-Click deploy Dify to Alibaba Cloud with [Alibaba Cloud Data Management](https://www.alibabacloud.com/help/en/dms/dify-in-invitational-preview/)
-
-#### Deploy to AKS with Azure Devops Pipeline
-
-One-Click deploy Dify to AKS with [Azure Devops Pipeline Helm Chart by @LeoZhang](https://github.com/Ruiruiz30/Dify-helm-chart-AKS)
-
-## Contributing
-
-For those who'd like to contribute code, see our [Contribution Guide](https://github.com/langgenius/dify/blob/main/CONTRIBUTING.md).
-At the same time, please consider supporting Dify by sharing it on social media and at events and conferences.
-
-> We are looking for contributors to help translate Dify into languages other than Mandarin or English. If you are interested in helping, please see the [i18n README](https://github.com/langgenius/dify/blob/main/web/i18n-config/README.md) for more information, and leave us a comment in the `global-users` channel of our [Discord Community Server](https://discord.gg/8Tpq4AcN9c).
-
-## Community & contact
-
-- [GitHub Discussion](https://github.com/langgenius/dify/discussions). Best for: sharing feedback and asking questions.
-- [GitHub Issues](https://github.com/langgenius/dify/issues). Best for: bugs you encounter using Dify.AI, and feature proposals. See our [Contribution Guide](https://github.com/langgenius/dify/blob/main/CONTRIBUTING.md).
-- [Discord](https://discord.gg/FngNHpbcY7). Best for: sharing your applications and hanging out with the community.
-- [X(Twitter)](https://twitter.com/dify_ai). Best for: sharing your applications and hanging out with the community.
-
-**Contributors**
-
-<a href="https://github.com/langgenius/dify/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=langgenius/dify" />
-</a>
-
-## Star History
-
-<a href="https://star-history.dera.page/#langgenius/dify&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=langgenius/dify&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=langgenius/dify&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=langgenius/dify&type=date&legend=top-left" />
- </picture>
-</a>
-
-## Security disclosure
-
-To protect your privacy, please avoid posting security issues on GitHub. Instead, report issues to security@dify.ai, and our team will respond with detailed answer.
-
-## License
-
-This repository is licensed under the [Dify Open Source License](LICENSE), based on Apache 2.0 with additional conditions.
+本项目包含开源组件及独立开发的商业授权组件。根目录 [`LICENSE`](./LICENSE)、第三方版权声明和 [`commercial-license/THIRD-PARTY-NOTICES.md`](./commercial-license/THIRD-PARTY-NOTICES.md) 继续适用。正式商业发行前，发行方应完成商用条款、商标、SBOM 和第三方许可证复核。

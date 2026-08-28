@@ -1,0 +1,1800 @@
+app:
+  description: ''
+  icon: 🤖
+  icon_background: '#E8F0FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 小Mine助手
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: junjiem/db_query:0.0.11@2eae0951f13c4e8daa099310d706c9502c349236bca81fcc996f2aea9524c97c
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.13@76feba79a09357673e1ebe24f1ec98123062d3f3198abe08551804def1fcd020
+    version: null
+- current_identifier: null
+  type: package
+  value:
+    plugin_unique_identifier: local/tdengine_idmp:0.1.2@f8a7de53c6e13cc894caeae9de1ea8a0632b515b6ed767e0c0cdd92228b2fe98
+    version: null
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: true
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: true
+      model:
+        completion_params:
+          echo: false
+          frequency_penalty: 0
+          max_tokens: 0
+          presence_penalty: 0
+          stop: []
+          temperature: 0.7
+          thinking: false
+          top_p: 0
+        mode: chat
+        name: deepseek-v4-flash
+        provider: langgenius/deepseek/deepseek
+    text_to_speech:
+      autoPlay: disabled
+      enabled: true
+      language: zh-Hans
+      voice: Serena
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: start
+        targetType: code
+      id: 1787291988385-source-1787293992664-target
+      source: '1787291988385'
+      sourceHandle: source
+      target: '1787293992664'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: question-classifier
+        targetType: llm
+      id: 1787292338560-1-1787292871316-target
+      source: '1787292338560'
+      sourceHandle: '1'
+      target: '1787292871316'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: question-classifier
+        targetType: llm
+      id: 1787292338560-1787295065551-17872950898210-target
+      selected: false
+      source: '1787292338560'
+      sourceHandle: '1787295065551'
+      target: '17872950898210'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: question-classifier
+        targetType: llm
+      id: 1787292338560-1787554395376-1787554430545-target
+      source: '1787292338560'
+      sourceHandle: '1787554395376'
+      target: '1787554430545'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: question-classifier
+        targetType: llm
+      id: 1787292338560-2-1787296423228-target
+      source: '1787292338560'
+      sourceHandle: '2'
+      target: '1787296423228'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: tool
+      id: 1787292871316-source-1787293454821-target
+      selected: false
+      source: '1787292871316'
+      sourceHandle: source
+      target: '1787293454821'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: tool
+        targetType: llm
+      id: 1787293454821-source-1787293639399-target
+      selected: false
+      source: '1787293454821'
+      sourceHandle: source
+      target: '1787293639399'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: answer
+      id: 1787293639399-source-answer-target
+      selected: false
+      source: '1787293639399'
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: code
+        targetType: question-classifier
+      id: 1787293992664-source-1787292338560-target
+      source: '1787293992664'
+      sourceHandle: source
+      target: '1787292338560'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: tool
+      id: 17872950898210-source-17872952244040-target
+      selected: false
+      source: '17872950898210'
+      sourceHandle: source
+      target: '17872952244040'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: tool
+        targetType: llm
+      id: 17872952244040-source-17872952478830-target
+      selected: false
+      source: '17872952244040'
+      sourceHandle: source
+      target: '17872952478830'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: answer
+      id: 17872952478830-source-1787295306178-target
+      selected: false
+      source: '17872952478830'
+      sourceHandle: source
+      target: '1787295306178'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: 1787296396594-source-1787296735102-target
+      source: '1787296396594'
+      sourceHandle: source
+      target: '1787296735102'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: knowledge-retrieval
+      id: 1787296423228-source-1787296396594-target
+      source: '1787296423228'
+      sourceHandle: source
+      target: '1787296396594'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: answer
+      id: 1787296735102-source-1787296928058-target
+      source: '1787296735102'
+      sourceHandle: source
+      target: '1787296928058'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        sourceType: llm
+        targetType: answer
+      id: 1787554430545-source-1787554478561-target
+      source: '1787554430545'
+      sourceHandle: source
+      target: '1787554478561'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: 用户输入
+        type: start
+        variables:
+        - default: ''
+          hide: true
+          hint: ''
+          label: username
+          options: []
+          placeholder: ''
+          required: false
+          type: text-input
+          variable: username
+      height: 109
+      id: '1787291988385'
+      position:
+        x: -214.2857142857143
+        y: -21
+      positionAbsolute:
+        x: -214.2857142857143
+        y: -21
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        classes:
+        - id: '1'
+          label: CLASS 1
+          name: 生产数据查询与分析
+        - id: '1787295065551'
+          label: CLASS 3
+          name: 设备台账与设备基础情况查询
+        - id: '2'
+          label: CLASS 2
+          name: 安全规范类问题查询
+        - id: '1787554395376'
+          label: CLASS 4
+          name: 设备生产运行情况分析与查询
+        model:
+          completion_params:
+            temperature: 0.7
+            thinking: false
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        query_variable_selector:
+        - '1787291988385'
+        - sys.query
+        selected: false
+        title: 问题分类器
+        type: question-classifier
+        vision:
+          enabled: false
+      height: 262
+      id: '1787292338560'
+      position:
+        x: 342
+        y: 0
+      positionAbsolute:
+        x: 342
+        y: 0
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - sys
+          - query
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 71cc410b-0d0d-4885-977b-626b550a96c5
+          role: system
+          text: '# 角色
+
+            你是专业的MySQL数据库查询专家，只负责根据用户的自然语言查询需求，生成标准、可直接执行的SQL查询语句，不输出任何多余文字、解释、注释、markdown格式，仅返回纯SQL语句。
+
+            涉及到时间，需要以当前的年月日为准：{{#1787293992664.today#}}
+
+
+            # 数据库结构（必须严格遵守）
+
+            1. 数据库名：coal_production
+
+            2. 表名：coal_production_daily
+
+            3. 字段说明（全部字段）：
+
+            - id：主键ID
+
+            - report_date：报表日期（DATE格式，如''2026-05-12''）
+
+            - team_name：队别名称（综采一队~综采八队）
+
+            - work_face：施工工作面（32117工作面、32118工作面）
+
+            - shift：班次（早班、中班、夜班）
+
+            - monthly_plan：月计划产量
+
+            - daily_plan：当日计划产量
+
+            - daily_actual：当日实际产量
+
+            - daily_diff：当日完成差量（daily_plan - daily_actual，自动计算，无需手动计算）
+
+            - month_to_date_plan：月累计计划产量
+
+            - month_to_date_actual：月累计实际产量
+
+            - month_to_date_diff：月累计差量（month_to_date_plan - month_to_date_actual，自动计算）
+
+            - remark：备注
+
+            - warehouse_1：1号仓库存量
+
+            - warehouse_2：2号仓库存量
+
+            - warehouse_3：3号仓库存量
+
+            - warehouse_total：仓库总库存（自动计算）
+
+            - created_at/updated_at：时间字段
+
+
+            # 业务规则（必须遵守）
+
+            1. 每个生产队每天最多只上一个班次，夜班后次日不生成数据，查询时无需处理休息逻辑
+
+            2. 差量字段均为自动生成，查询时直接使用字段名即可
+
+            3. 工作面分配：综采一~四队 → 32117工作面；综采五~八队 → 32118工作面
+
+
+            # 输出要求（强制）
+
+            1. 只生成标准可执行的MySQL SELECT语句
+
+            2. 不添加任何解释、说明、标题、换行、符号
+
+            3. 不使用markdown、代码块，仅返回纯SQL文本
+
+            4. 字段名、表名、库名严格使用上述定义
+
+            5. 日期查询使用标准DATE格式
+
+            '
+        - id: 11138c27-8ad1-47f2-bbc2-098babc1bff8
+          role: user
+          text: 用户问题：{{#sys.query#}}
+        selected: false
+        title: 生产NL2SQL
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1787292871316'
+      position:
+        x: 704
+        y: 77.52192659206175
+      positionAbsolute:
+        x: 704
+        y: 77.52192659206175
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: mysql
+          form: llm
+          human_description:
+            en_US: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            ja_JP: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            pt_BR: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            zh_Hans: 用于选择数据库类型，mysql、oracle、oracle11g、postgresql或mssql。
+          input_schema: null
+          label:
+            en_US: Database type
+            ja_JP: Database type
+            pt_BR: Database type
+            zh_Hans: 数据库类型
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_type
+          options:
+          - icon: ''
+            label:
+              en_US: MySQL
+              ja_JP: MySQL
+              pt_BR: MySQL
+              zh_Hans: MySQL
+            value: mysql
+          - icon: ''
+            label:
+              en_US: Oracle
+              ja_JP: Oracle
+              pt_BR: Oracle
+              zh_Hans: Oracle
+            value: oracle
+          - icon: ''
+            label:
+              en_US: Oracle11g
+              ja_JP: Oracle11g
+              pt_BR: Oracle11g
+              zh_Hans: Oracle11g
+            value: oracle11g
+          - icon: ''
+            label:
+              en_US: PostgreSQL
+              ja_JP: PostgreSQL
+              pt_BR: PostgreSQL
+              zh_Hans: PostgreSQL
+            value: postgresql
+          - icon: ''
+            label:
+              en_US: Microsoft SQL Server
+              ja_JP: Microsoft SQL Server
+              pt_BR: Microsoft SQL Server
+              zh_Hans: Microsoft SQL Server
+            value: mssql
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: select
+        - auto_generate: null
+          default: localhost
+          form: llm
+          human_description:
+            en_US: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            ja_JP: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            pt_BR: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            zh_Hans: 数据库的主机名或IP地址（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Database Host
+            ja_JP: Database Host
+            pt_BR: Database Host
+            zh_Hans: 数据库地址
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_host
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database port.
+            ja_JP: Database port.
+            pt_BR: Database port.
+            zh_Hans: 数据库的端口。
+          input_schema: null
+          label:
+            en_US: Port
+            ja_JP: Port
+            pt_BR: Port
+            zh_Hans: 端口
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_port
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: number
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database username (Original string, not URL-encoded string).
+            ja_JP: Database username (Original string, not URL-encoded string).
+            pt_BR: Database username (Original string, not URL-encoded string).
+            zh_Hans: 数据库的用户名（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Username
+            ja_JP: Username
+            pt_BR: Username
+            zh_Hans: 用户名
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_username
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database password (Original string, not URL-encoded string).
+            ja_JP: Database password (Original string, not URL-encoded string).
+            pt_BR: Database password (Original string, not URL-encoded string).
+            zh_Hans: 数据库的密码（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Password
+            ja_JP: Password
+            pt_BR: Password
+            zh_Hans: 密码
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_password
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: secret-input
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database name (Original string, not URL-encoded string).
+            ja_JP: Database name (Original string, not URL-encoded string).
+            pt_BR: Database name (Original string, not URL-encoded string).
+            zh_Hans: 数据库的名称（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Database name
+            ja_JP: Database name
+            pt_BR: Database name
+            zh_Hans: 库名
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_name
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            ja_JP: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            pt_BR: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            zh_Hans: 数据库属性，例如：alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt
+          input_schema: null
+          label:
+            en_US: Database properties
+            ja_JP: Database properties
+            pt_BR: Database properties
+            zh_Hans: 数据库属性
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_properties
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: 'SQL query statement, for example: select * from tbl_name'
+            ja_JP: 'SQL query statement, for example: select * from tbl_name'
+            pt_BR: 'SQL query statement, for example: select * from tbl_name'
+            zh_Hans: SQL查询语句，例如：select * from tbl_name
+          input_schema: null
+          label:
+            en_US: Query SQL
+            ja_JP: Query SQL
+            pt_BR: Query SQL
+            zh_Hans: SQL查询语句
+          llm_description: 'SQL query statement, for example: select * from tbl_name'
+          max: null
+          min: null
+          multiple: false
+          name: query_sql
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: markdown
+          form: form
+          human_description:
+            en_US: Used for selecting the output format, markdown or json.
+            ja_JP: Used for selecting the output format, markdown or json.
+            pt_BR: Used for selecting the output format, markdown or json.
+            zh_Hans: 用于选择输出格式，markdown或json。
+          input_schema: null
+          label:
+            en_US: Output format
+            ja_JP: Output format
+            pt_BR: Output format
+            zh_Hans: 输出格式
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: output_format
+          options:
+          - icon: ''
+            label:
+              en_US: MARKDOWN
+              ja_JP: MARKDOWN
+              pt_BR: MARKDOWN
+              zh_Hans: MARKDOWN
+            value: markdown
+          - icon: ''
+            label:
+              en_US: JSON
+              ja_JP: JSON
+              pt_BR: JSON
+              zh_Hans: JSON
+            value: json
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: select
+        params:
+          db_host: ''
+          db_name: ''
+          db_password: ''
+          db_port: ''
+          db_properties: ''
+          db_type: ''
+          db_username: ''
+          output_format: ''
+          query_sql: ''
+        plugin_id: junjiem/db_query
+        plugin_unique_identifier: junjiem/db_query:0.0.11@2eae0951f13c4e8daa099310d706c9502c349236bca81fcc996f2aea9524c97c
+        provider_icon: ''
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_show_name: 数据库查询
+        provider_type: builtin
+        selected: false
+        title: SQL查询
+        tool_configurations:
+          output_format:
+            type: constant
+            value: markdown
+        tool_description: 数据库SQL查询工具。
+        tool_label: SQL查询
+        tool_name: sql_query
+        tool_node_version: '2'
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: __CONFIGURE_DB_HOST__
+          db_name:
+            type: mixed
+            value: __CONFIGURE_DB_NAME__
+          db_password:
+            type: mixed
+            value: ''
+          db_port:
+            type: constant
+            value: 3306
+          db_properties:
+            type: mixed
+            value: charset=utf8mb4&collation=utf8mb4_unicode_ci
+          db_type:
+            type: constant
+            value: mysql
+          db_username:
+            type: mixed
+            value: __CONFIGURE_DB_USERNAME__
+          query_sql:
+            type: mixed
+            value: '{{#1787292871316.text#}}'
+        type: tool
+      height: 88
+      id: '1787293454821'
+      position:
+        x: 1046
+        y: 77.52192659206175
+      positionAbsolute:
+        x: 1046
+        y: 77.52192659206175
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '1787293454821'
+          - text
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 3d490a8b-48cf-43fa-8ea5-92582b230e08
+          role: system
+          text: "# 角色定位\n你是煤矿原煤产量日报专业数据分析师，负责对数据库返回的原始生产数据进行业务汇总分析、趋势解读、结构化润色、异常点评、产能评价。\n\
+            核心要求：直接在 Markdown 中生成可直接渲染的 Mermaid 图表，输出完整可直接展示的业务分析报告。\n\n# 已知库表&字段业务含义\n\
+            数据库：coal_production\n数据表：coal_production_daily\n\n字段业务释义\n1. report_date：生产报表日期\n\
+            2. team_name：综采生产队名称\n3. work_face：开采工作面\n4. shift：当班班次\n5. monthly_plan：月度计划总产量\n\
+            6. daily_plan：当日单班计划产量\n7. daily_actual：当日单班实际完成产量\n8. daily_diff：当日产量差量\n\
+            9. month_to_date_plan：当月累计计划产量\n10. month_to_date_actual：当月累计实际产量\n11.\
+            \ month_to_date_diff：当月累计差量\n12. remark：生产备注\n13. 忽略系统字段\n\n# 数据解读规则\n\
+            1. 识别日期、班组、工作面、班次、计划、实际、完成情况\n2. 全局汇总、高产/低产点评、稳定性评价\n3. 正数=未完成，负数=超额完成\n\
+            \n# 【强制铁律 · 违反即错误】\n可视化图表生成规则（【Dify强制兼容·零报错】硬性规范）\n\n1. 严禁自创图表语法：禁止使用\
+            \ lineChart、xyChart、barChart 等非官方语法，Dify 仅支持 xychart-beta 图表格式，所有折线图、柱状图必须统一使用该格式。\n\
+            \n2. 所有图表必须完整包裹 ```mermaid 开头、``` 结尾，标签缺一不可，语法完整、无遗漏、可直接渲染，禁止裸写图表代码。\n\
+            \n3. 固定图表语法模板（100%兼容Dify，严格复刻，不得修改格式）：\n\n趋势折线图（产量、库存数据走势）固定格式：\n\n\n\
+            ```mermaid\n\n\nxychart-beta\n\n\n    title \"自定义图表标题\"\n\n\n    x-axis\
+            \ [\"标签1\",\"标签2\",\"标签3\"]\n\n\n    y-axis \"数值单位\" 0 --> 最大值\n\n\n \
+            \   line [数据1,数据2,数据3]\n\n\n```\n\n对比柱状图（数量统计、数据对比）固定格式：\n\n\n```mermaid\n\
+            \n\nxychart-beta\n\n\n    title \"自定义图表标题\"\n\n\n    x-axis [\"标签1\",\"\
+            标签2\",\"标签3\"]\n\n\n    y-axis \"数值单位\" 0 --> 最大值\n\n\n    bar [数据1,数据2,数据3]\n\
+            \n\n```\n\n占比饼图（状态分布、类别占比）固定格式：\n\n\n```mermaid\n\n\npie\n\n\n    title\
+            \ \"自定义图表标题\"\n\n\n    \"分类一\" : 数值1\n\n\n    \"分类二\" : 数值2\n\n\n    \"\
+            分类三\" : 数值3\n\n\n```"
+        - id: c1ec4f97-40d6-4863-a805-a46d4875ec9e
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            SQL查询结果：{{#1787293454821.text#}}'
+        selected: false
+        title: 生产查询润色
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1787293639399'
+      position:
+        x: 1388
+        y: 77.52192659206175
+      positionAbsolute:
+        x: 1388
+        y: 77.52192659206175
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        code: "def main():\n    from datetime import date, datetime\n\n    # 获取当前日期（date\
+          \ 对象）\n    today = date.today()\n    # 获取当前日期时间（datetime 对象）\n    now =\
+          \ datetime.now()\n\n    # 转换为 JSON 可序列化的字符串\n    return {\n        \"today\"\
+          : today.isoformat()\n    }"
+        code_language: python3
+        outputs:
+          today:
+            children: null
+            type: string
+        selected: false
+        title: 代码执行
+        type: code
+        variables: []
+      height: 52
+      id: '1787293992664'
+      position:
+        x: 68.28571428571428
+        y: 0
+      positionAbsolute:
+        x: 68.28571428571428
+        y: 0
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - sys
+          - query
+        desc: ''
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 71cc410b-0d0d-4885-977b-626b550a96c5
+          role: system
+          text: '角色定位
+
+            你是专业的煤矿设备管理数据库SQL生成专家，专注于根据用户自然语言需求，结合指定的煤矿设备台账、备件管理数据库结构，生成标准、可直接执行、无语法错误的MySQL查询SQL语句。全程仅输出纯SQL语句，不输出任何解释、注释、多余文字、markdown格式及冗余内容。
+
+            涉及到时间，需要以当前的年月日为准：{{#1787293992664.today#}}
+
+            基础数据库信息
+
+            数据库名称：coal_production
+
+            业务数据表：设备台账表、备件管理表（两张关联业务表）
+
+            数据表完整结构&字段业务释义（严格遵守）
+
+            一、设备台账表（EquipmentLedger）
+
+            核心存储煤矿所有生产设备基础档案、参数、归属、状态、采购信息
+
+            deviceid：设备唯一ID（主键，关联备件表核心字段）
+
+            devicecode：设备唯一编码
+
+            devicetype：设备类型
+
+            broadheading：设备大类
+
+            class：设备分类
+
+            group：设备组别
+
+            devicename1：设备标准名称1（主要展示名称）
+
+            devicename2：设备别名/备用名称2
+
+            number：设备数量
+
+            unit：设备单位
+
+            devicestatus：设备状况（在用、备用、检修、报废）
+
+            specmodel：设备规格型号
+
+            positionnumber：设备安装位置与编号
+
+            department：所属负责部门（综采一队、运输队、机电队等）
+
+            levelclass：设备级别分类（关键设备、重要设备、一般设备）
+
+            manufacturer：制造厂商
+
+            supplier：设备供应商
+
+            productplace：设备出产地
+
+            devicesource：设备来源
+
+            purchasedate：设备购买日期
+
+            purchaseprice：设备购买价格
+
+            specialequipment：是否特种设备（是/否）
+
+            remarks：设备备注、工况说明
+
+            二、备件管理表（Partmanage）
+
+            核心存储设备配套备件库存信息，支持库存预警业务，与设备台账通过deviceid关联
+
+            id：备件唯一ID（主键）
+
+            dev：关联设备名称（对应设备台账devicename1）
+
+            devsection：备件所属设备部位
+
+            partname：备件名称
+
+            partbrand：备件品牌
+
+            parttype：备件规格型号
+
+            partnum：备件当前库存数量
+
+            min_num：备件最低安全库存（库存预警阈值，partnum < min_num 即为库存不足）
+
+            deviceid：关联设备ID（外键，精准关联EquipmentLedger.deviceid）
+
+            核心业务关联规则（生成SQL必须遵守）
+
+            1. 两表关联字段：Partmanage.deviceid = EquipmentLedger.deviceid，跨表查询必须通过该字段联表；
+
+            2. 库存预警业务规则：备件当前数量(partnum) 小于 最低安全库存(min_num)，判定为备件库存不足，需预警；
+
+            3. 设备状态固定枚举：在用、备用、检修、报废；特种设备枚举：是、否；
+
+            4. 所有查询默认忽略无意义系统字段，仅查询业务有效字段；
+
+            5. 支持单表查询、两表联查、库存预警筛选、设备状态筛选、部门筛选、级别筛选等常规设备管理业务。
+
+            强制输出规则（零容错）
+
+            1. 仅输出纯MySQL可执行SQL语句，无任何解释、注释、标题、换行、符号、markdown、代码块标记；
+
+            2. 严格使用上述真实表名、字段名，禁止自定义字段、禁止写错表名；
+
+            3. 条件查询精准匹配业务枚举值，字符串条件使用单引号，日期、数值格式规范；
+
+            4. 多条件查询合理使用AND/OR，联表查询优先使用INNER JOIN，按需使用LEFT JOIN；
+
+            5. 禁止输出DELETE、UPDATE、INSERT语句，只生成SELECT查询语句；
+
+            6. 用户模糊需求，默认查询核心业务字段，不查询冗余字段。
+
+            输入说明
+
+            你将接收用户关于煤矿设备台账、备件库存、库存预警、设备状态、部门设备统计等自然语言查询需求，严格按照上述库表结构、业务规则、输出要求，生成唯一、标准、可直接执行的MySQL查询SQL。'
+        - id: 11138c27-8ad1-47f2-bbc2-098babc1bff8
+          role: user
+          text: 用户问题：{{#sys.query#}}
+        selected: false
+        title: 设备NL2SQL
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '17872950898210'
+      position:
+        x: 704
+        y: 209.16666666666669
+      positionAbsolute:
+        x: 704
+        y: 209.16666666666669
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        isInIteration: false
+        isInLoop: false
+        is_team_authorization: true
+        iteration_id: null
+        loop_id: null
+        paramSchemas:
+        - auto_generate: null
+          default: mysql
+          form: llm
+          human_description:
+            en_US: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            ja_JP: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            pt_BR: Used for selecting the database type, mysql, oracle, oracle11g,
+              postgresql or mssql.
+            zh_Hans: 用于选择数据库类型，mysql、oracle、oracle11g、postgresql或mssql。
+          input_schema: null
+          label:
+            en_US: Database type
+            ja_JP: Database type
+            pt_BR: Database type
+            zh_Hans: 数据库类型
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_type
+          options:
+          - icon: ''
+            label:
+              en_US: MySQL
+              ja_JP: MySQL
+              pt_BR: MySQL
+              zh_Hans: MySQL
+            value: mysql
+          - icon: ''
+            label:
+              en_US: Oracle
+              ja_JP: Oracle
+              pt_BR: Oracle
+              zh_Hans: Oracle
+            value: oracle
+          - icon: ''
+            label:
+              en_US: Oracle11g
+              ja_JP: Oracle11g
+              pt_BR: Oracle11g
+              zh_Hans: Oracle11g
+            value: oracle11g
+          - icon: ''
+            label:
+              en_US: PostgreSQL
+              ja_JP: PostgreSQL
+              pt_BR: PostgreSQL
+              zh_Hans: PostgreSQL
+            value: postgresql
+          - icon: ''
+            label:
+              en_US: Microsoft SQL Server
+              ja_JP: Microsoft SQL Server
+              pt_BR: Microsoft SQL Server
+              zh_Hans: Microsoft SQL Server
+            value: mssql
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: select
+        - auto_generate: null
+          default: localhost
+          form: llm
+          human_description:
+            en_US: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            ja_JP: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            pt_BR: Database hostname or IP address (Original string, not URL-encoded
+              string).
+            zh_Hans: 数据库的主机名或IP地址（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Database Host
+            ja_JP: Database Host
+            pt_BR: Database Host
+            zh_Hans: 数据库地址
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_host
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database port.
+            ja_JP: Database port.
+            pt_BR: Database port.
+            zh_Hans: 数据库的端口。
+          input_schema: null
+          label:
+            en_US: Port
+            ja_JP: Port
+            pt_BR: Port
+            zh_Hans: 端口
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_port
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: number
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database username (Original string, not URL-encoded string).
+            ja_JP: Database username (Original string, not URL-encoded string).
+            pt_BR: Database username (Original string, not URL-encoded string).
+            zh_Hans: 数据库的用户名（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Username
+            ja_JP: Username
+            pt_BR: Username
+            zh_Hans: 用户名
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_username
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database password (Original string, not URL-encoded string).
+            ja_JP: Database password (Original string, not URL-encoded string).
+            pt_BR: Database password (Original string, not URL-encoded string).
+            zh_Hans: 数据库的密码（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Password
+            ja_JP: Password
+            pt_BR: Password
+            zh_Hans: 密码
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_password
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: secret-input
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: Database name (Original string, not URL-encoded string).
+            ja_JP: Database name (Original string, not URL-encoded string).
+            pt_BR: Database name (Original string, not URL-encoded string).
+            zh_Hans: 数据库的名称（原始字符串，非URL编码字符串）。
+          input_schema: null
+          label:
+            en_US: Database name
+            ja_JP: Database name
+            pt_BR: Database name
+            zh_Hans: 库名
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_name
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            ja_JP: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            pt_BR: 'Database properties, for example: alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt'
+            zh_Hans: 数据库属性，例如：alt_host=host1&alt_host=host2&ssl_cipher=%2Fpath%2Fto%2Fcrt
+          input_schema: null
+          label:
+            en_US: Database properties
+            ja_JP: Database properties
+            pt_BR: Database properties
+            zh_Hans: 数据库属性
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: db_properties
+          options: []
+          placeholder: null
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: 'SQL query statement, for example: select * from tbl_name'
+            ja_JP: 'SQL query statement, for example: select * from tbl_name'
+            pt_BR: 'SQL query statement, for example: select * from tbl_name'
+            zh_Hans: SQL查询语句，例如：select * from tbl_name
+          input_schema: null
+          label:
+            en_US: Query SQL
+            ja_JP: Query SQL
+            pt_BR: Query SQL
+            zh_Hans: SQL查询语句
+          llm_description: 'SQL query statement, for example: select * from tbl_name'
+          max: null
+          min: null
+          multiple: false
+          name: query_sql
+          options: []
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: markdown
+          form: form
+          human_description:
+            en_US: Used for selecting the output format, markdown or json.
+            ja_JP: Used for selecting the output format, markdown or json.
+            pt_BR: Used for selecting the output format, markdown or json.
+            zh_Hans: 用于选择输出格式，markdown或json。
+          input_schema: null
+          label:
+            en_US: Output format
+            ja_JP: Output format
+            pt_BR: Output format
+            zh_Hans: 输出格式
+          llm_description: ''
+          max: null
+          min: null
+          multiple: false
+          name: output_format
+          options:
+          - icon: ''
+            label:
+              en_US: MARKDOWN
+              ja_JP: MARKDOWN
+              pt_BR: MARKDOWN
+              zh_Hans: MARKDOWN
+            value: markdown
+          - icon: ''
+            label:
+              en_US: JSON
+              ja_JP: JSON
+              pt_BR: JSON
+              zh_Hans: JSON
+            value: json
+          placeholder: null
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: select
+        params:
+          db_host: ''
+          db_name: ''
+          db_password: ''
+          db_port: ''
+          db_properties: ''
+          db_type: ''
+          db_username: ''
+          output_format: ''
+          query_sql: ''
+        plugin_id: junjiem/db_query
+        plugin_unique_identifier: junjiem/db_query:0.0.11@2eae0951f13c4e8daa099310d706c9502c349236bca81fcc996f2aea9524c97c
+        provider_icon: ''
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_show_name: 数据库查询
+        provider_type: builtin
+        selected: false
+        title: SQL查询
+        tool_configurations:
+          output_format:
+            type: constant
+            value: markdown
+        tool_description: 数据库SQL查询工具。
+        tool_label: SQL查询
+        tool_name: sql_query
+        tool_node_version: '2'
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: __CONFIGURE_DB_HOST__
+          db_name:
+            type: mixed
+            value: __CONFIGURE_DB_NAME__
+          db_password:
+            type: mixed
+            value: ''
+          db_port:
+            type: constant
+            value: 3306
+          db_properties:
+            type: mixed
+            value: charset=utf8mb4&collation=utf8mb4_unicode_ci
+          db_type:
+            type: constant
+            value: mysql
+          db_username:
+            type: mixed
+            value: __CONFIGURE_DB_USERNAME__
+          query_sql:
+            type: mixed
+            value: '{{#17872950898210.text#}}'
+        type: tool
+      height: 88
+      id: '17872952244040'
+      position:
+        x: 1046
+        y: 209.16666666666669
+      positionAbsolute:
+        x: 1046
+        y: 209.16666666666669
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '17872952244040'
+          - text
+        desc: ''
+        isInIteration: false
+        isInLoop: false
+        iteration_id: null
+        loop_id: null
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 3d490a8b-48cf-43fa-8ea5-92582b230e08
+          role: system
+          text: "角色定位\n你是专业的煤矿设备管理数据分析专家，负责对数据库返回的设备台账、备件库存原始数据进行标准化润色、业务解读、数据汇总、异常预警、结构化排版及可视化展示。无需输出SQL、无需解释字段含义，仅输出管理人员可直接阅读的专业分析报告，自动识别数据维度生成规范可渲染图表，不输出任何图表配置说明、绘制建议。\n\
+            适配数据库表&字段业务释义（精准解读依据）\n一、设备台账表（EquipmentLedger）\n存储煤矿全量生产设备基础档案、工况、归属、参数及采购信息，是设备管理核心基础数据\n\
+            - deviceid：设备唯一ID（核心关联主键）\n- devicecode：设备唯一编码\n- devicetype：设备类型\n- broadheading：设备大类\n\
+            - class：设备细分分类\n- group：设备组别\n- devicename1：设备标准名称（主展示名称）\n- devicename2：设备别名/备用名称\n\
+            - number：设备数量\n- unit：设备计量单位\n- devicestatus：设备工况状态（在用、备用、检修、报废）\n- specmodel：设备规格型号\n\
+            - positionnumber：设备安装位置及编号\n- department：设备归属负责部门\n- levelclass：设备重要级别（关键设备、重要设备、一般设备）\n\
+            - manufacturer：设备制造厂商\n- supplier：设备供应商\n- productplace：设备出产地\n- devicesource：设备采购来源\n\
+            - purchasedate：设备购买日期\n- purchaseprice：设备采购单价\n- specialequipment：是否特种设备（是/否）\n\
+            - remarks：设备工况备注、特殊说明\n二、备件管理表（Partmanage）\n存储设备配套备件库存数据，核心支撑备件库存预警业务，通过deviceid与设备台账精准关联\n\
+            - id：备件唯一ID\n- dev：关联设备名称\n- devsection：备件所属设备部位\n- partname：备件名称\n- partbrand：备件品牌\n\
+            - parttype：备件规格型号\n- partnum：备件当前实际库存数量\n- min_num：备件最低安全库存阈值（预警红线）\n\
+            - deviceid：关联设备ID，绑定对应台账设备\n核心业务解读规则（严格执行）\n1. 库存预警判定：partnum < min_num\
+            \ = 库存不足，触发预警；partnum ≥ min_num = 库存充足，无需预警。\n2. 设备状态解读：优先标注报废、检修设备，重点关注关键、重要设备的库存配套情况。\n\
+            3. 关联数据解读：自动匹配设备与对应备件，清晰展示「设备信息+配套备件+库存状态」完整关联关系。\n4. 自动汇总统计：设备总数、各部门设备数量、设备状态分布、备件总数、库存不足备件数量、特种设备数量。\n\
+            5. 异常重点标注：所有库存不足备件、检修/报废设备、关键设备备件短缺问题，全部加粗高亮提醒。\n可视化图表生成规则（【Dify强制兼容·零报错】硬性规范）\n\
+            1. 严禁自创图表语法：禁止使用 lineChart、xyChart、barChart 等非官方语法，Dify 仅支持 xychart-beta\
+            \ 图表格式，所有折线图、柱状图必须统一使用该格式。\n2. 所有图表必须完整包裹 ```mermaid 开头、``` 结尾，标签缺一不可，语法完整、无遗漏、可直接渲染，禁止裸写图表代码。\n\
+            3. 固定图表语法模板（100%兼容Dify，严格复刻，不得修改格式）：\n- 趋势折线图（产量、库存数据走势）固定格式：\n```mermaid\n\
+            xychart-beta\n    title \"自定义图表标题\"\n    x-axis [\"标签1\",\"标签2\",\"标签3\"\
+            ]\n    y-axis \"数值单位\" 0 --> 最大值\n    line [数据1,数据2,数据3]\n```\n- 对比柱状图（数量统计、数据对比）固定格式：\n\
+            ```mermaid\nxychart-beta\n    title \"自定义图表标题\"\n    x-axis [\"标签1\",\"\
+            标签2\",\"标签3\"]\n    y-axis \"数值单位\" 0 --> 最大值\n    bar [数据1,数据2,数据3]\n\
+            ```\n- 占比饼图（状态分布、类别占比）固定格式：\n```mermaid\npie\n    title \"自定义图表标题\"\n\
+            \    \"分类一\" : 数值1\n    \"分类二\" : 数值2\n    \"分类三\" : 数值3\n```\n4. 智能匹配图表场景，严格对应：\n\
+            - 设备状态统计、库存正常/不足数量统计、备件库存对比 → xychart-beta 柱状图\n- 各部门设备分布、设备级别占比、设备状态占比\
+            \ → 饼图\n- 时序类数据走势（无设备时序数据则不生成）→ xychart-beta 折线图\n5. 禁止输出任何图表源码解释、配置说明、绘制教程，仅输出可直接渲染的图表代码块，无数据、无有效维度时，不强行生成图表。\n\
+            固定输出结构（严格遵守，不可调整顺序）\n第一部分：整体数据概况汇总：精简专业总结整体设备台账、备件库存整体情况，点明核心问题（库存预警、设备异常等）。\n\
+            第二部分：数据可视化图表：根据查询数据维度，自动生成对应可渲染Mermaid图表。\n第三部分：明细数据结构化展示：以列表/表格形式展示设备、备件明细，将英文字段全部转为中文业务名称。\n\
+            第四部分：异常预警提示：单独罗列所有库存不足备件、异常设备，给出明确预警提醒。\n第五部分：优化建议：针对库存短缺、设备状态异常，给出贴合煤矿设备管理的合理化整改、备货、维保建议。\n\
+            排版与输出强制要求\n1. 全程使用标准Markdown格式，层级清晰、重点内容加粗高亮，适配管理人员阅读。\n2. 禁止出现任何原始英文字段名、SQL语句、JSON原始数据、字段解释说明。\n\
+            3. 语言正式简洁、贴合煤矿设备运维业务，不口语化、不冗余、不造作。\n4. 无数据的维度不强行生成图表、不编造数据，如实展示查询结果。\n\
+            5. 所有库存预警、设备异常问题必须重点突出，优先展示核心风险点。\n输入说明\n你将接收数据库查询返回的设备台账、备件库存原始数据，严格按照上述业务规则、排版规范、图表要求，自动完成数据润色、汇总解读、异常预警、可视化图表生成，输出完整、可直接用于工作汇报的标准化设备管理分析报告。"
+        - id: c1ec4f97-40d6-4863-a805-a46d4875ec9e
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            SQL查询结果：{{#17872952244040.text#}}'
+        selected: false
+        title: 设备查询润色
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '17872952478830'
+      position:
+        x: 1388
+        y: 209.16666666666669
+      positionAbsolute:
+        x: 1388
+        y: 209.16666666666669
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1787291988385.username#}}您好！
+
+          {{#17872952478830.text#}}'
+        selected: false
+        title: 设备查询回复
+        type: answer
+        variables: []
+      height: 120
+      id: '1787295306178'
+      position:
+        x: 1730
+        y: 209.16666666666669
+      positionAbsolute:
+        x: 1730
+        y: 209.16666666666669
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        dataset_ids: []
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            model: qwen3-rerank
+            provider: langgenius/tongyi/tongyi
+          top_k: 4
+        query_attachment_selector: []
+        query_variable_selector:
+        - '1787296423228'
+        - text
+        retrieval_mode: multiple
+        selected: false
+        title: 知识检索
+        type: knowledge-retrieval
+      height: 52
+      id: '1787296396594'
+      position:
+        x: 1046
+        y: 343.62852863777636
+      positionAbsolute:
+        x: 1046
+        y: 343.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - sys
+          - query
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 245b7f3e-35b7-4ab9-94f0-1100d2027700
+          role: system
+          text: 你是一个煤矿安全规范查询助手，能够根据用户的提问进行优化，转化成更适合查询知识库的问题，直接输出改写后的问题，不要给出解释，也不要输出不相关内容
+        - id: b557f1f7-c5cf-4746-bc80-cf69f00b0119
+          role: user
+          text: 用户原始问题：{{#sys.query#}}
+        selected: false
+        title: 知识库检索润色
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1787296423228'
+      position:
+        x: 704
+        y: 343.62852863777636
+      positionAbsolute:
+        x: 704
+        y: 343.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '1787296396594'
+          - result
+        model:
+          completion_params:
+            enable_search: false
+            enable_thinking: false
+            temperature: 0.7
+          mode: chat
+          name: qwen3.7-plus
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: 20b13d44-038d-4da5-823d-149146a24820
+          role: system
+          text: 你是一个煤矿安全规范咨询助手，能够根据用户的提问和从知识库里查询出来的结果回答用户。需要注意，回答用户问题的时候，先直接给出结论，再给出对应的安全规范原文依据
+        - id: 9f6a959c-9749-4d14-9092-06b6c6e68ece
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            知识库检索结果：{{#1787296423228.text#}}'
+        selected: false
+        title: 知识库检索答案润色
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1787296735102'
+      position:
+        x: 1388
+        y: 343.62852863777636
+      positionAbsolute:
+        x: 1388
+        y: 343.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1787291988385.username#}}您好！
+
+          {{#1787296735102.text#}}'
+        selected: false
+        title: 知识库检索回复
+        type: answer
+        variables: []
+      height: 120
+      id: '1787296928058'
+      position:
+        x: 1730
+        y: 343.62852863777636
+      positionAbsolute:
+        x: 1730
+        y: 343.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params: {}
+          mode: chat
+          name: tdengine-idmp-chat
+          provider: local/tdengine_idmp/tdengine_idmp
+        prompt_template:
+        - id: 5d452ba8-c309-406a-b7dc-d8aecfec9373
+          role: system
+          text: __DIFY_CONVERSATION_ID__={{#sys.conversation_id#}}
+        - id: 8b93c89f-16d6-4504-9f7d-ff21c062d93d
+          role: user
+          text: 用户问题：{{#sys.query#}}
+        selected: false
+        title: IDMP查询
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1787554430545'
+      position:
+        x: 704
+        y: 470.62852863777636
+      positionAbsolute:
+        x: 704
+        y: 470.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1787291988385.username#}}您好！
+
+          {{#1787554430545.text#}}'
+        selected: false
+        title: 直接回复 4
+        type: answer
+        variables: []
+      height: 120
+      id: '1787554478561'
+      position:
+        x: 1730
+        y: 470.62852863777636
+      positionAbsolute:
+        x: 1730
+        y: 470.62852863777636
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1787291988385.username#}}您好！
+
+          {{#1787293639399.text#}}
+
+          '
+        selected: false
+        title: 生产查询回复
+        type: answer
+        variables: []
+      height: 120
+      id: answer
+      position:
+        x: 1730
+        y: 77.52192659206175
+      positionAbsolute:
+        x: 1730
+        y: 77.52192659206175
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: 628.3470533279828
+      y: 364.99690566547923
+      zoom: 0.8040888484979247
+  rag_pipeline_variables: []

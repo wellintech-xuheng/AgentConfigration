@@ -1,0 +1,110 @@
+name: Commercial release validation
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  license-and-static:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Commercial license tests
+        shell: pwsh
+        run: |
+          $projects = @(
+            '.\commercial-license\tests\CommercialLicense.Core.Tests\CommercialLicense.Core.Tests.csproj',
+            '.\commercial-license\tests\CommercialLicense.WindowsAgent.Tests\CommercialLicense.WindowsAgent.Tests.csproj',
+            '.\commercial-license\tests\CommercialLicense.Integration.Tests\CommercialLicense.Integration.Tests.csproj',
+            '.\commercial-license\tests\CommercialLicense.Gateway.Tests\CommercialLicense.Gateway.Tests.csproj'
+          )
+          foreach ($project in $projects) {
+            dotnet test $project -c Release -m:1 -p:UseSharedCompilation=false -nodeReuse:false --nologo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Compose and release safety checks
+        shell: pwsh
+        run: |
+          .\commercial-license\tests\compose\Test-Phase3StaticAcceptance.ps1
+          .\commercial-license\scripts\Test-ReleaseSafety.ps1
+
+  api-commercial-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build locked API test image
+        run: >-
+          docker build --target test
+          --build-context api_test_source=api/tests
+          -f api/Dockerfile
+          -t dify-commercial-api-test:ci .
+      - name: Run license and single-workspace tests
+        run: >-
+          docker run --rm dify-commercial-api-test:ci
+          python -m pytest -q -o addopts=
+          tests/unit_tests/commercial_license
+          tests/unit_tests/services/test_commercial_single_workspace.py
+
+  offline-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.22.1
+      - name: Install locked workspace
+        run: |
+          corepack enable
+          corepack install
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --dir packages/dev-proxy build
+      - name: Offline capability tests and type check
+        run: |
+          pnpm --dir web test --run \
+            config/__tests__/commercial-offline.spec.ts \
+            app/components/apps/__tests__/list.spec.tsx \
+            app/components/app/app-publisher/environment-tabs/__tests__/layout.spec.ts \
+            app/components/plugins/plugin-item/__tests__/index.spec.tsx \
+            app/components/plugins/base/__tests__/deprecation-notice.spec.tsx \
+            app/components/plugins/plugin-page/__tests__/debug-info.spec.tsx \
+            app/components/plugins/plugin-detail-panel/__tests__/endpoint-list.spec.tsx \
+            app/components/plugins/plugin-detail-panel/__tests__/operation-dropdown.spec.tsx \
+            app/components/goto-anything/actions/__tests__/index.spec.ts
+          node --jitless --max-old-space-size=8192 node_modules/typescript/bin/tsc6 --noEmit -p web/tsconfig.json
+      - name: Production frontend build
+        env:
+          NEXT_PUBLIC_COMMERCIAL_OFFLINE_MODE: "true"
+          MARKETPLACE_API_URL: http://127.0.0.1:9
+          MARKETPLACE_URL: http://127.0.0.1:9
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: pnpm --dir web build
+
+  production-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build production images from tracked Dockerfiles
+        run: |
+          docker build -f api/Dockerfile -t dify-commercial-api:ci .
+          docker build -f commercial-license/Dockerfile.gateway -t dify-commercial-license-gateway:ci commercial-license
+          docker build -f web/Dockerfile -t dify-commercial-web:ci .
+      - name: Verify non-root images and Web runtime
+        run: |
+          test "$(docker image inspect dify-commercial-api:ci --format '{{.Config.User}}')" != ""
+          test "$(docker image inspect dify-commercial-license-gateway:ci --format '{{.Config.User}}')" != ""
+          test "$(docker image inspect dify-commercial-web:ci --format '{{.Config.User}}')" != ""
+          docker run -d --rm --name dify-commercial-web-smoke -p 3000:3000 dify-commercial-web:ci
+          trap 'docker stop dify-commercial-web-smoke' EXIT
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:3000/ >/dev/null && exit 0
+            sleep 2
+          done
+          docker logs dify-commercial-web-smoke
+          exit 1

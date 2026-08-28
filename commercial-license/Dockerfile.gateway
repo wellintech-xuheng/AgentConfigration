@@ -1,0 +1,14 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0.414@sha256:ff8311847c54c04d1a14c488362807997d59b61372da5095a95f89cbcda7f9b7 AS build
+WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props global.json ./
+COPY src/CommercialLicense.Core/ src/CommercialLicense.Core/
+COPY src/CommercialLicense.Gateway/ src/CommercialLicense.Gateway/
+RUN dotnet restore src/CommercialLicense.Gateway/CommercialLicense.Gateway.csproj --locked-mode
+RUN dotnet publish src/CommercialLicense.Gateway/CommercialLicense.Gateway.csproj -c Release --no-restore -o /out /p:UseAppHost=false \
+    && rm -f /out/*.pdb /out/packages.lock.json /out/web.config
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0.20@sha256:53f73fbe620361e5116f68752bf42958dfcda8699a94a785dcb4657bc571c8f3
+WORKDIR /app
+COPY --from=build /out .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "CommercialLicense.Gateway.dll"]

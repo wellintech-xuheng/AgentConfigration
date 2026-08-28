@@ -1,0 +1,139 @@
+# Please do not directly edit this file. Instead, modify the .env variables related to NGINX configuration.
+
+server {
+    listen ${NGINX_PORT};
+    server_name ${NGINX_SERVER_NAME};
+    resolver 127.0.0.11 valid=30s ipv6=off;
+
+    location = /_commercial_license_authorize {
+      internal;
+      proxy_pass_request_body off;
+      proxy_set_header Content-Length "";
+      proxy_set_header X-Commercial-License-Internal "1";
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/internal/authorize;
+    }
+
+    location = /health/live {
+      auth_request off;
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/health/live;
+      include proxy.conf;
+    }
+
+    location = /license {
+      auth_request off;
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/license;
+      include proxy.conf;
+    }
+
+    location = /license/status {
+      auth_request off;
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/license/status;
+      include proxy.conf;
+    }
+
+    location = /license/machine {
+      auth_request off;
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/license/machine;
+      include proxy.conf;
+    }
+
+    location = /license/upload {
+      auth_request off;
+      set $license_gateway_upstream commercial_license_gateway:8080;
+      proxy_pass http://$license_gateway_upstream/license/upload;
+      include proxy.conf;
+    }
+
+    location /console/api {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /api {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /socket.io/ {
+      auth_request /_commercial_license_authorize;
+      set $socket_io_upstream ${NGINX_SOCKET_IO_UPSTREAM};
+      proxy_pass http://$socket_io_upstream;
+      include proxy.conf;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_cache_bypass $http_upgrade;
+    }
+
+    location /v1 {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /openapi {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /files {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /explore {
+      auth_request /_commercial_license_authorize;
+      set $web_upstream web:3000;
+      proxy_pass http://$web_upstream;
+      include proxy.conf;
+    }
+
+    location /e/ {
+      auth_request /_commercial_license_authorize;
+      set $plugin_daemon_upstream plugin_daemon:5002;
+      proxy_pass http://$plugin_daemon_upstream;
+      proxy_set_header Dify-Hook-Url $scheme://$host$request_uri;
+      include proxy.conf;
+    }
+
+    location / {
+      auth_request /_commercial_license_authorize;
+      error_page 401 403 =302 /license;
+      set $web_upstream web:3000;
+      proxy_pass http://$web_upstream;
+      include proxy.conf;
+    }
+
+    location /mcp {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+
+    location /triggers {
+      auth_request /_commercial_license_authorize;
+      set $api_upstream api:5001;
+      proxy_pass http://$api_upstream;
+      include proxy.conf;
+    }
+    
+    # placeholder for acme challenge location
+    ${ACME_CHALLENGE_LOCATION}
+
+    # placeholder for https config defined in https.conf.template
+    ${HTTPS_CONFIG}
+}

@@ -279,12 +279,12 @@ if (Test-Path -LiteralPath $commercialEnvExamplePath) {
 Assert-True (Test-Path -LiteralPath $dockerEnvExamplePath) 'docker/.env.example exists'
 if (Test-Path -LiteralPath $dockerEnvExamplePath) {
     $dockerEnvExample = Get-Content -LiteralPath $dockerEnvExamplePath -Raw
-    Assert-True ($dockerEnvExample -match '(?m)^DIFY_AGENT_API_TOKEN=$') 'docker/.env.example does not ship a Dify Agent API token'
-    Assert-True ($dockerEnvExample -match '(?m)^DIFY_AGENT_SERVER_SECRET_KEY=$') 'docker/.env.example does not ship a Dify Agent server secret'
-    Assert-True ($dockerEnvExample -match '(?m)^WEAVIATE_API_KEY=$') 'docker/.env.example does not ship a Weaviate API key'
-    Assert-True ($dockerEnvExample -match '(?m)^WEAVIATE_AUTHENTICATION_APIKEY_ALLOWED_KEYS=$') 'docker/.env.example does not ship a Weaviate allowed key'
-    Assert-True ($dockerEnvExample -match '(?m)^DB_PASSWORD=$') 'docker/.env.example does not ship a database password'
-    Assert-True ($dockerEnvExample -match '(?m)^REDIS_PASSWORD=$') 'docker/.env.example does not ship a Redis password'
+    Assert-True ($dockerEnvExample -match '(?m)^DIFY_AGENT_API_TOKEN=\r?$') 'docker/.env.example does not ship a Dify Agent API token'
+    Assert-True ($dockerEnvExample -match '(?m)^DIFY_AGENT_SERVER_SECRET_KEY=\r?$') 'docker/.env.example does not ship a Dify Agent server secret'
+    Assert-True ($dockerEnvExample -match '(?m)^WEAVIATE_API_KEY=\r?$') 'docker/.env.example does not ship a Weaviate API key'
+    Assert-True ($dockerEnvExample -match '(?m)^WEAVIATE_AUTHENTICATION_APIKEY_ALLOWED_KEYS=\r?$') 'docker/.env.example does not ship a Weaviate allowed key'
+    Assert-True ($dockerEnvExample -match '(?m)^DB_PASSWORD=\r?$') 'docker/.env.example does not ship a database password'
+    Assert-True ($dockerEnvExample -match '(?m)^REDIS_PASSWORD=\r?$') 'docker/.env.example does not ship a Redis password'
 }
 
 Assert-True (Test-Path -LiteralPath $prepareDeploymentPath) 'commercial deployment preparation script exists'

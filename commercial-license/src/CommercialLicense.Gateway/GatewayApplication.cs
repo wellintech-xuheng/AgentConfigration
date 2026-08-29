@@ -34,6 +34,7 @@ public static class GatewayApplication
                 return Results.Json(new
                 {
                     state = context.State,
+                    license_id = document.Payload.LicenseId,
                     customer = document.Payload.Customer,
                     expires_at = document.Payload.ExpiresAt,
                     grace_ends_at = GraceEndsAt(document.Payload.ExpiresAt, document.Payload.GraceDays),

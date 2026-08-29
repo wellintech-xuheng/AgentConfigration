@@ -77,6 +77,18 @@ foreach ($managedFile in $managedFiles) {
 & docker version --format '{{.Server.Version}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is not available.' }
 
+$maintenanceMutex = [Threading.Mutex]::new($false, 'Global\DifyCommercialLicenseMaintenance')
+$maintenanceLockHeld = $false
+try {
+    try { $maintenanceLockHeld = $maintenanceMutex.WaitOne(0) }
+    catch [Threading.AbandonedMutexException] { $maintenanceLockHeld = $true }
+    if (-not $maintenanceLockHeld) { throw 'Another commercial-license maintenance operation is already running.' }
+}
+catch {
+    $maintenanceMutex.Dispose()
+    throw
+}
+
 $staging = Join-Path ([IO.Path]::GetTempPath()) ("dify-commercial-mtls-" + [guid]::NewGuid().ToString('N'))
 $backupRoot = Join-Path $StateRoot ("mtls-renewal-backup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
@@ -190,6 +202,10 @@ catch {
     throw
 }
 finally {
+    if ($maintenanceLockHeld) {
+        $maintenanceMutex.ReleaseMutex()
+    }
+    $maintenanceMutex.Dispose()
     foreach ($certificate in @($server, $gateway, $root)) {
         if ($null -ne $certificate) {
             Remove-Item -LiteralPath "Cert:\LocalMachine\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue

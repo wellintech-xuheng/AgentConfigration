@@ -72,6 +72,18 @@ if (-not (Test-Path -LiteralPath $hostProject)) {
     throw "Windows Agent project not found below repository root: $RepositoryRoot"
 }
 
+$maintenanceMutex = [Threading.Mutex]::new($false, 'Global\DifyCommercialLicenseMaintenance')
+$maintenanceLockHeld = $false
+try {
+    try { $maintenanceLockHeld = $maintenanceMutex.WaitOne(0) }
+    catch [Threading.AbandonedMutexException] { $maintenanceLockHeld = $true }
+    if (-not $maintenanceLockHeld) { throw 'Another commercial-license maintenance operation is already running.' }
+}
+catch {
+    $maintenanceMutex.Dispose()
+    throw
+}
+
 $staging = Join-Path ([IO.Path]::GetTempPath()) ("dify-commercial-agent-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
 $installRootPreexisting = Test-Path -LiteralPath $InstallRoot
@@ -192,6 +204,10 @@ catch {
     throw
 }
 finally {
+    if ($maintenanceLockHeld) {
+        $maintenanceMutex.ReleaseMutex()
+    }
+    $maintenanceMutex.Dispose()
     foreach ($certificate in @($server, $gateway, $root)) {
         if ($null -ne $certificate) {
             Remove-Item -LiteralPath "Cert:\LocalMachine\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue

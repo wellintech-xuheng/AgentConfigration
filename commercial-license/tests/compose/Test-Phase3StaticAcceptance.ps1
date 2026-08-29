@@ -13,11 +13,15 @@ $composeFiles = @(
 $nginxConfigPath = Join-Path $repoRoot 'docker\nginx\conf.d\default.conf.template'
 $proxyConfigPath = Join-Path $repoRoot 'docker\nginx\proxy.conf.template'
 $gatewayPolicyPath = Join-Path $repoRoot 'commercial-license\src\CommercialLicense.Gateway\RecoveryRoutePolicy.cs'
+$gatewayApplicationPath = Join-Path $repoRoot 'commercial-license\src\CommercialLicense.Gateway\GatewayApplication.cs'
 $commercialEnvExamplePath = Join-Path $repoRoot 'docker\envs\commercial-license.env.example'
 $dockerEnvExamplePath = Join-Path $repoRoot 'docker\.env.example'
 $prepareDeploymentPath = Join-Path $repoRoot 'commercial-license\scripts\Prepare-CommercialDeployment.ps1'
 $installWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Install-WindowsAgent.ps1'
 $renewWindowsAgentMtlsPath = Join-Path $repoRoot 'commercial-license\scripts\Renew-WindowsAgentMtls.ps1'
+$upgradeWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Upgrade-WindowsAgent.ps1'
+$finalizeWindowsAgentUpgradePath = Join-Path $repoRoot 'commercial-license\scripts\Finalize-WindowsAgentUpgrade.ps1'
+$recoverWindowsAgentUpgradePath = Join-Path $repoRoot 'commercial-license\scripts\Recover-WindowsAgentUpgrade.ps1'
 
 function Add-Pass([string]$message) {
     $script:Passes.Add($message)
@@ -223,6 +227,7 @@ if (Test-Path -LiteralPath $installWindowsAgentPath) {
     Assert-True ($installer -match 'sc\.exe delete \$serviceName') 'Windows Agent rollback removes only its exact service'
     Assert-True ($installer -match "Get-NetFirewallRule -Name 'DifyCommercialLicenseAgent-In'") 'Windows Agent rollback removes only its exact firewall rule'
     Assert-True ($installer -match 'Next: run commercial-license/scripts/Prepare-CommercialDeployment\.ps1') 'Windows Agent installer directs operators through secret-generating deployment preparation'
+    Assert-True ($installer -match 'Global\\DifyCommercialLicenseMaintenance' -and $installer -match 'WaitOne\(0\)') 'Windows Agent installer shares the maintenance mutex'
 }
 
 Assert-True (Test-Path -LiteralPath $renewWindowsAgentMtlsPath) 'Windows Agent mTLS renewal tool exists'
@@ -234,6 +239,7 @@ if (Test-Path -LiteralPath $renewWindowsAgentMtlsPath) {
     Assert-True ($renewalTool -match 'ConvertFrom-Json') 'mTLS renewal parses the Gateway machine response as JSON'
     Assert-True ($renewalTool -match "Properties\['machineCode'\]") 'mTLS renewal accepts the Gateway camelCase machine-code contract'
     Assert-True ($renewalTool -match '\$gatewayStopped') 'mTLS renewal restarts a Gateway stopped before a later failure'
+    Assert-True ($renewalTool -match 'Global\\DifyCommercialLicenseMaintenance' -and $renewalTool -match 'WaitOne\(0\)') 'mTLS renewal shares the maintenance mutex'
     try {
         [void][scriptblock]::Create($renewalTool)
         Add-Pass 'mTLS renewal tool parses as PowerShell'
@@ -241,6 +247,98 @@ if (Test-Path -LiteralPath $renewWindowsAgentMtlsPath) {
     catch {
         Add-Failure "mTLS renewal tool parses as PowerShell ($($_.Exception.Message))"
     }
+}
+
+Assert-True (Test-Path -LiteralPath $upgradeWindowsAgentPath) 'Windows Agent upgrade tool exists'
+if (Test-Path -LiteralPath $upgradeWindowsAgentPath) {
+    $upgradeTool = Get-Content -LiteralPath $upgradeWindowsAgentPath -Raw
+    Assert-True ($upgradeTool -notmatch '(?i)\bprovision\b') 'Windows Agent upgrade never reprovisions the device identity'
+    Assert-True ($upgradeTool -notmatch 'device-seed\.dpapi|activation-history\.dpapi|activation\.dpapi|trusted-time') 'Windows Agent upgrade never addresses protected identity, activation or trusted-time files'
+    Assert-True ($upgradeTool -match 'baseline_license_sha256' -and $upgradeTool -match 'Join-Path \$StateRoot ''license\.json''' -and $upgradeTool -match 'Get-FileHash') 'Windows Agent upgrade records the read-only protected baseline license hash before mutation'
+    Assert-True ($upgradeTool -notmatch '(?im)^\s*(Copy-Item|Move-Item|Remove-Item).*\$baselineLicensePath') 'Windows Agent upgrade never writes the protected installed license file'
+    Assert-True ($upgradeTool -match '(?m)^\s*& dotnet restore .* --locked-mode -r win-x64\s*$') 'Windows Agent upgrade restores the lock file in locked mode'
+    Assert-True ($upgradeTool -match '(?m)^\s*& dotnet publish .* --no-restore') 'Windows Agent upgrade publishes only from the locked restore'
+    Assert-True ($upgradeTool -match 'verify-license') 'Windows Agent upgrade preflights the replacement license without installing it'
+    Assert-True ($upgradeTool -match '\[IO\.File\]::Replace') 'Windows Agent upgrade atomically replaces the installed executable'
+    Assert-True ($upgradeTool -match '--build' -and $upgradeTool -match '--no-deps' -and $upgradeTool -match '--force-recreate') 'Windows Agent upgrade rebuilds only the commercial Gateway'
+    Assert-True ($upgradeTool -match '/health/live' -and $upgradeTool -match '/license/machine') 'Windows Agent upgrade verifies live health and unchanged machine identity'
+    Assert-True ($upgradeTool -match 'OwningProcess' -and $upgradeTool -match 'ProcessId') 'Windows Agent upgrade verifies that the service owns the Agent listener'
+    Assert-True ($upgradeTool -match '\$mutationStarted' -and $upgradeTool -match 'if \(-not \$mutationStarted\)') 'Windows Agent upgrade does not run rollback mutations after a read-only preflight failure'
+    Assert-True ($upgradeTool -match 'Global\\DifyCommercialLicenseMaintenance' -and $upgradeTool -match 'WaitOne\(0\)') 'Windows Agent upgrade uses a nonblocking global maintenance mutex'
+    Assert-True ($upgradeTool -match 'Get-CimInstance Win32_Service' -and $upgradeTool -match '\.PathName') 'Windows Agent upgrade verifies the exact Windows service executable'
+    Assert-True ($upgradeTool -match 'CurrentControlSet\\Services' -and $upgradeTool -match 'COMMERCIAL_LICENSE_STATE_DIR') 'Windows Agent upgrade verifies the service state directory from registry environment'
+    Assert-True ($upgradeTool -match 'IsAbsoluteUri' -and $upgradeTool -match 'UriSchemeHttp' -and $upgradeTool -match 'UriSchemeHttps') 'Windows Agent upgrade restricts the public probe URI'
+    Assert-True ($upgradeTool -match 'Set-PrivateDirectoryAcl' -and $upgradeTool -match 'ReparsePoint') 'Windows Agent upgrade protects backup paths and rejects reparse points'
+    Assert-True ($upgradeTool -match 'docker image save' -and $upgradeTool -match 'Get-FileHash') 'Windows Agent upgrade keeps a hashed offline Gateway image rollback artifact'
+    Assert-True (([regex]::Matches($upgradeTool, 'Wait-AgentListener').Count -ge 3) -and ([regex]::Matches($upgradeTool, 'Wait-GatewayHealth').Count -ge 3)) 'Windows Agent upgrade probes the baseline, upgraded state and rollback state'
+    Assert-True ($upgradeTool -notmatch '/license/upload' -and $upgradeTool -match '/license/status') 'Windows Agent component upgrade does not cross the replacement-license commit point'
+    Assert-True ($upgradeTool -match 'AwaitingLicense' -and $upgradeTool -notmatch 'Upgrade succeeded') 'Windows Agent component upgrade records a license-pending phase without claiming final success'
+    Assert-True ($upgradeTool -match "phase = 'GatewayReplaced'" -and $upgradeTool -match 'baseline_license_sha256') 'Windows Agent upgrade durably records the rebuilt Gateway and baseline license boundary'
+    Assert-True ($upgradeTool -match '(?m)^catch\s*\{' -and $upgradeTool -match 'rollback') 'Windows Agent upgrade has an explicit rollback path'
+    try {
+        [void][scriptblock]::Create($upgradeTool)
+        Add-Pass 'Windows Agent upgrade tool parses as PowerShell'
+    }
+    catch {
+        Add-Failure "Windows Agent upgrade tool parses as PowerShell ($($_.Exception.Message))"
+    }
+}
+
+Assert-True (Test-Path -LiteralPath $finalizeWindowsAgentUpgradePath) 'Windows Agent upgrade finalizer exists'
+if (Test-Path -LiteralPath $finalizeWindowsAgentUpgradePath) {
+    $finalizer = Get-Content -LiteralPath $finalizeWindowsAgentUpgradePath -Raw
+    Assert-True ($finalizer -match 'Global\\DifyCommercialLicenseMaintenance' -and $finalizer -match 'WaitOne\(0\)') 'Windows Agent upgrade finalizer shares the maintenance mutex'
+    Assert-True ($finalizer -match 'AwaitingLicense' -and $finalizer -match 'Committed') 'Windows Agent upgrade finalizer enforces the persistent phase transition'
+    Assert-True ($finalizer -match '/license/upload' -and $finalizer -match '/license/status') 'Windows Agent upgrade finalizer uploads and validates the replacement license'
+    Assert-True ($finalizer -match 'license_id' -and $finalizer -match 'valid') 'Windows Agent upgrade finalizer verifies the expected signed license id and valid state'
+    Assert-True ($finalizer -match 'internal/authorize' -and $finalizer -match 'X-Commercial-License-Internal') 'Windows Agent upgrade finalizer proves authorization from the API network'
+    Assert-True ($finalizer -match 'candidate_agent_sha256' -and $finalizer -match 'candidate_gateway_image_id') 'Windows Agent upgrade finalizer binds commit evidence to both candidate components'
+    Assert-True ($finalizer -match 'com\.docker\.compose\.project' -and $finalizer -match 'com\.docker\.compose\.service' -and $finalizer -match "'\{\{\.Image\}\}'") 'Windows Agent upgrade finalizer verifies local Compose ownership and exact Gateway image ID'
+    Assert-True ($finalizer -match 'IsLoopback' -and $finalizer -match 'http://commercial_license_gateway:8080') 'Windows Agent upgrade finalizer rejects remote public evidence and probes through the local Compose network'
+    Assert-True ($finalizer -match 'Assert-ServiceBinding' -and $finalizer -match 'OwningProcess' -and $finalizer -match 'ProcessId') 'Windows Agent upgrade finalizer proves SCM binding and Agent listener ownership'
+    Assert-True ($finalizer -match 'direct child' -and $finalizer -match 'schema_version' -and $finalizer -match 'Assert-NoReparsePoint') 'Windows Agent upgrade finalizer validates transaction ancestry, schema and reparse boundaries'
+    try {
+        [void][scriptblock]::Create($finalizer)
+        Add-Pass 'Windows Agent upgrade finalizer parses as PowerShell'
+    }
+    catch {
+        Add-Failure "Windows Agent upgrade finalizer parses as PowerShell ($($_.Exception.Message))"
+    }
+}
+
+Assert-True (Test-Path -LiteralPath $recoverWindowsAgentUpgradePath) 'Windows Agent interrupted-upgrade recovery tool exists'
+if (Test-Path -LiteralPath $recoverWindowsAgentUpgradePath) {
+    $recoveryTool = Get-Content -LiteralPath $recoverWindowsAgentUpgradePath -Raw
+    Assert-True ($recoveryTool -match 'Global\\DifyCommercialLicenseMaintenance' -and $recoveryTool -match 'WaitOne\(0\)') 'Windows Agent recovery shares the maintenance mutex'
+    Assert-True ($recoveryTool -match 'Prepared' -and $recoveryTool -match 'AgentReplacing' -and $recoveryTool -match 'AgentReplaced' -and $recoveryTool -match 'GatewayReplacing' -and $recoveryTool -match 'GatewayReplaced') 'Windows Agent recovery accepts prepared and every persisted component mutation phase'
+    Assert-True ($recoveryTool -match 'expected_license_id' -and $recoveryTool -match 'ForwardRepairRequired') 'Windows Agent recovery refuses rollback after the replacement license commit point'
+    Assert-True ($recoveryTool -match 'previous_agent_sha256' -and $recoveryTool -match 'gateway_archive_sha256') 'Windows Agent recovery authenticates both rollback artifacts by transaction hashes'
+    Assert-True ($recoveryTool -match 'candidate_agent_sha256' -and $recoveryTool -match 'baseline_license_sha256') 'Windows Agent recovery verifies the candidate Agent domain and protected baseline license hash'
+    Assert-True ($recoveryTool -match 'Join-Path \$stateRoot ''license\.json''' -and $recoveryTool -match 'ForwardRepairRequired') 'Windows Agent recovery fails closed before component changes when protected license state drifted'
+    Assert-True (([regex]::Matches($recoveryTool, 'Get-FileHash -LiteralPath \$installedLicensePath').Count -ge 2) -and $recoveryTool -match 'docker compose .* stop commercial_license_gateway') 'Windows Agent recovery rechecks the protected license boundary after Gateway stop and before Agent stop'
+    Assert-True ($recoveryTool -notmatch '/license/upload' -and $recoveryTool -notmatch '(?im)^\s*(Copy-Item|Move-Item|Remove-Item).*\$installedLicensePath') 'Windows Agent recovery never installs or writes a license'
+    Assert-True ($recoveryTool -match 'docker image load' -and $recoveryTool -match 'previous_gateway_image_id') 'Windows Agent recovery restores the exact previous Gateway image'
+    Assert-True ($recoveryTool -match 'com\.docker\.compose\.project' -and $recoveryTool -match 'com\.docker\.compose\.service' -and $recoveryTool -match "'\{\{\.Image\}\}'") 'Windows Agent recovery verifies Compose ownership and the exact recovered Gateway image ID'
+    Assert-True ($recoveryTool -match 'RecoveryInProgress' -and $recoveryTool -match 'recovery_attempt_id' -and $recoveryTool -match 'last_recovery_error') 'Windows Agent recovery persists each attempt and preserves nonterminal failure evidence'
+    Assert-True ($recoveryTool -match 'pre_recovery_probe_error' -and $recoveryTool -match 'authenticated offline archive') 'Windows Agent recovery can continue from authenticated offline artifacts when the interrupted Gateway is unavailable'
+    Assert-True ($recoveryTool -match 'OwningProcess' -and $recoveryTool -match 'ProcessId') 'Windows Agent recovery verifies that the service owns the Agent listener'
+    Assert-True (([regex]::Matches($recoveryTool, 'Assert-IdentityMatches').Count -ge 3) -and $recoveryTool -match '/license/status') 'Windows Agent recovery proves identity before mutation and after rollback'
+    Assert-True ($recoveryTool -match "@\('valid', 'grace'\)") 'Windows Agent recovery accepts natural valid-to-grace baseline progression'
+    Assert-True ($recoveryTool -match 'internal/authorize' -and $recoveryTool -match 'X-Commercial-License-Internal') 'Windows Agent recovery proves restored authorization from the API network'
+    Assert-True ($recoveryTool -match 'RolledBack' -and $recoveryTool -match 'recovered_at') 'Windows Agent recovery records a durable successful terminal phase'
+    try {
+        [void][scriptblock]::Create($recoveryTool)
+        Add-Pass 'Windows Agent interrupted-upgrade recovery tool parses as PowerShell'
+    }
+    catch {
+        Add-Failure "Windows Agent interrupted-upgrade recovery tool parses as PowerShell ($($_.Exception.Message))"
+    }
+}
+
+Assert-True (Test-Path -LiteralPath $gatewayApplicationPath) 'Gateway application source exists'
+if (Test-Path -LiteralPath $gatewayApplicationPath) {
+    $gatewayApplication = Get-Content -LiteralPath $gatewayApplicationPath -Raw
+    Assert-True ($gatewayApplication -match 'license_id\s*=\s*document\.Payload\.LicenseId') 'Gateway license status exposes the signed license id for upgrade commit recovery'
 }
 
 Assert-True (Test-Path -LiteralPath $proxyConfigPath) "nginx proxy config exists"

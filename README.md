@@ -103,6 +103,11 @@ docker compose -p dify-commercial -f .\docker\docker-compose.yaml up -d --build
 
 完整安装、证书续期、升级和故障排查请阅读：[Windows + Docker Desktop 部署指南](./docs/commercial/WINDOWS-DOCKER-DEPLOYMENT.md)。
 
+已经安装过授权代理的客户升级时不要重新运行首次安装脚本。请在原部署目录中使用
+`commercial-license/scripts/Upgrade-WindowsAgent.ps1`，再使用
+`commercial-license/scripts/Finalize-WindowsAgentUpgrade.ps1` 完成授权提交。第一阶段保留原机器身份并可
+回滚，第二阶段只有在新授权有效且内部业务授权探针通过后才标记完成。
+
 ## 数据安全与日常运维
 
 - `docker compose down` 不会删除具名数据卷；不要附加 `-v`。

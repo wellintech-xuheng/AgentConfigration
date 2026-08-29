@@ -34,3 +34,28 @@ a new CA/server/client set, backs up the existing files, restarts only the Windo
 the renewed Agent-Gateway path through `/license/machine`. It never provisions or changes the device key, machine code,
 activation history, trusted-time journal, installed license, database, or Docker data volumes. Use `-ComposeProject`
 and `-LicenseMachineUri` when the deployment uses non-default values.
+
+`Upgrade-WindowsAgent.ps1` and `Finalize-WindowsAgentUpgrade.ps1` form the supported two-phase path for an already
+activated installation. The component phase validates the actual SCM executable/environment binding, takes hashed Agent
+and offline Gateway-image backups, persists phase transitions, atomically replaces the Agent from the install volume,
+and proves baseline/candidate/rollback listener, health, identity and license state. It ends at `AwaitingLicense`
+without claiming final success. The component transaction records the exact candidate Agent and Gateway image IDs.
+The finalizer accepts only a loopback `PublicBaseUri` and does not use it as commit evidence: it verifies the SCM
+binding, candidate Agent hash, Compose project/service labels and candidate Gateway image ID, then performs license
+upload, status validation and the 204 empty authorization proof from the verified local `api` container to that Gateway
+service before recording `Committed`. Install, mTLS renewal, component upgrade and finalization share one machine-wide
+maintenance mutex.
+
+If Windows, Docker Desktop or the host loses power after a component mutation phase was persisted, run
+`Recover-WindowsAgentUpgrade.ps1` with the printed transaction directory and the same public base URI. Recovery accepts
+only `Prepared`, `AgentReplacing`, `AgentReplaced`, `GatewayReplacing`, `GatewayReplaced` or a retryable
+`RecoveryInProgress`. Before changing either component it
+requires the protected installed-license SHA-256 to equal the baseline hash recorded before the upgrade, verifies the
+current Agent is exactly the previous or candidate binary, and validates both rollback artifacts. It then restores the
+previous Agent and exact previous Gateway image and proves listener ownership, Gateway health, unchanged identity,
+baseline license state and API-network authorization. If license state is missing, unreadable or changed, or the
+replacement license is already observable as valid, grace or expired, recovery records `ForwardRepairRequired` and
+does not roll components back. Each attempt is durably recorded before runtime mutation, so another interruption can
+be retried from the same transaction. A missing or unhealthy interrupted Gateway does not block recovery: the tool can
+rebuild it from the authenticated offline image archive after proving the baseline license hash and local Agent identity.
+The recovery tool never writes the protected license file.

@@ -2,8 +2,8 @@ namespace Dify.CommercialLicense.Core;
 
 public static class ProductionIssuerTrustAnchors
 {
-    public const string CurrentKeyId = "dify-commercial-prod-c77a5036a21019b0";
-    private const string CurrentPublicKey = "B4cvjb--p9eN50zN8Z6oLXMufV9S5FqNXcVJdck5Cwc";
+    public const string CurrentKeyId = "dify-commercial-prod-e7494c09ac2ed759";
+    private const string CurrentPublicKey = "vxUeIIAw31KpDWWyr-PNJlMUJO4e20AweaoPPrHwtQ0";
     private static readonly IReadOnlyDictionary<string, byte[]> Keys =
         new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {

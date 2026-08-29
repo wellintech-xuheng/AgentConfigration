@@ -66,6 +66,63 @@
 升级代码前先备份 Docker 数据卷和 `%ProgramData%\DifyCommercialLicense`。恢复必须回到同一台 Windows
 机器；把授权文件或 Docker 卷复制到另一台机器不会获得授权。
 
+### 已安装客户升级
+
+已安装客户必须在原部署仓库目录中升级，不要再次运行 `Install-WindowsAgent.ps1`，也不要删除或替换
+`%ProgramData%\DifyCommercialLicense`。当发行方更换授权签发密钥时，先用现有安装生成授权申请文件，
+取得绑定同一机器码和设备公钥的新授权文件，再在管理员 `pwsh` 中执行：
+
+```powershell
+pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json
+pwsh -File .\commercial-license\scripts\Upgrade-WindowsAgent.ps1 `
+  -LicensePath C:\licenses\customer.license.json `
+  -PublicBaseUri http://127.0.0.1:8099 `
+  -ComposeProject dify-commercial
+```
+
+将 `PublicBaseUri` 改为当前部署实际访问地址。升级工具先用新 Agent 对授权文件、当前机器码、当前设备公钥
+和有效期做只读预检；预检通过后才原子替换 Windows Agent，并只重建
+`commercial_license_gateway`。工具会验证 Windows 服务实际拥有 TCP 19443、Gateway 健康，以及升级前后
+机器码和设备公钥完全一致。它不会写入授权文件，也不会改变设备身份、激活记录、可信时间或 Docker 业务数据。
+
+第一阶段完成后系统会按设计保持锁定，控制台会打印本次事务目录。可以先在 `/license` 页面上传刚才
+预检通过的新授权文件，再运行完成脚本；也可以直接让完成脚本上传：
+
+```powershell
+pwsh -File .\commercial-license\scripts\Finalize-WindowsAgentUpgrade.ps1 `
+  -TransactionDirectory "C:\ProgramData\DifyCommercialLicenseUpgradeBackups\控制台打印的目录" `
+  -LicensePath C:\licenses\customer.license.json `
+  -PublicBaseUri http://127.0.0.1:8099 `
+  -ComposeProject dify-commercial
+```
+
+`PublicBaseUri` 在完成阶段只允许本机回环地址，而且不会作为提交证据。完成脚本会校验 Windows 服务绑定、
+候选 Agent 哈希、Compose project/service 标签及候选 Gateway 镜像 ID，然后从已验证的本机 `api` 容器向同一
+Gateway 服务完成授权上传、状态读取及内部鉴权。只有授权状态为 `valid`、签名授权 ID 与预检一致并获得 204
+空响应后，整次升级才会标记为 `Committed`。第一阶段失败会恢复旧 Agent、旧 Gateway 镜像和原授权可用性；恢复材料、
+镜像归档及带哈希的事务清单位于 `%ProgramData%\DifyCommercialLicenseUpgradeBackups`。检测到未完成事务时
+会拒绝开启第二次升级，避免覆盖恢复证据。真实 Windows + Docker Desktop 的断电、Docker 构建失败和服务
+启动失败注入仍应在正式发版前验收。
+
+如果断电或主机异常重启后，事务停在 `Prepared`、`AgentReplacing`、`AgentReplaced`、`GatewayReplacing`、
+`GatewayReplaced` 或可重试的 `RecoveryInProgress`，不要手工替换程序、镜像或授权文件。使用控制台曾打印
+的事务目录执行：
+
+```powershell
+pwsh -File .\commercial-license\scripts\Recover-WindowsAgentUpgrade.ps1 `
+  -TransactionDirectory "C:\ProgramData\DifyCommercialLicenseUpgradeBackups\本次事务目录" `
+  -PublicBaseUri http://127.0.0.1:8099 `
+  -ComposeProject dify-commercial
+```
+
+恢复工具只在受保护授权文件仍与升级前记录的 SHA-256 完全一致时回滚旧组件，并校验旧 Agent、候选 Agent、
+Gateway 镜像归档及旧镜像 ID。恢复后必须同时通过端口归属、Gateway 健康、机器身份、原授权状态和 API 容器
+内部鉴权探针，事务才写为 `RolledBack`。如果授权文件缺失、不可读、哈希变化，或者实时状态表明预检的新
+授权已处于 `valid`、`grace` 或 `expired`，工具不会回滚组件，而是写入 `ForwardRepairRequired`，此时应修复
+当前版本并重新运行完成脚本。恢复工具不会写入授权文件。
+即使异常中断后的 Gateway 容器缺失或无法健康启动，只要受保护授权哈希和本地 Agent 身份仍能证明未跨越
+授权提交边界，恢复工具也可直接使用已校验的离线 Gateway 镜像归档继续重建和验收。
+
 永久授权本身没有到期日，但本机 Agent 与 Docker Gateway 的 mTLS 传输证书有效期为 10 年。应在证书
 到期前用管理员 `pwsh` 执行以下命令；它只轮换传输证书，不改变机器码、设备密钥、授权文件、可信
 时间或 Dify 数据，因此永久授权不需要重新申请：

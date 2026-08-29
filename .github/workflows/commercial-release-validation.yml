@@ -33,7 +33,11 @@ jobs:
         shell: pwsh
         run: |
           .\commercial-license\tests\compose\Test-Phase3StaticAcceptance.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\commercial-license\tests\compose\Test-WindowsUpgradeRecoveryContract.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\scripts\Test-ReleaseSafety.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   api-commercial-tests:
     runs-on: ubuntu-latest

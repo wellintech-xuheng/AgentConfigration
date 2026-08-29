@@ -33,6 +33,11 @@ if (args.Length == 1 && string.Equals(args[0], "request", StringComparison.Ordin
     PrintLicenseRequest(deviceSeedPath, activationHistoryPath, protector);
     return;
 }
+if (args.Length == 2 && string.Equals(args[0], "verify-license", StringComparison.OrdinalIgnoreCase))
+{
+    PrintLicenseVerification(args[1], deviceSeedPath, activationHistoryPath, protector);
+    return;
+}
 
 var serverPfxPath = RequiredEnvironment("COMMERCIAL_LICENSE_AGENT_SERVER_PFX");
 var serverPfxPassword = ReadSecretFile(RequiredEnvironment("COMMERCIAL_LICENSE_AGENT_SERVER_PASSWORD_FILE"));
@@ -135,6 +140,36 @@ static void PrintLicenseRequest(string deviceSeedPath, string activationHistoryP
         product = LicenseVerifier.RequiredProduct,
         machine_code = provisionedMachine.MachineCode,
         device_public_key = Base64Url.Encode(provisionedSigner.PublicKey),
+    }, new JsonSerializerOptions { WriteIndented = true }));
+}
+
+static void PrintLicenseVerification(
+    string licensePath,
+    string deviceSeedPath,
+    string activationHistoryPath,
+    ISecretProtector protector)
+{
+    var fullLicensePath = Path.GetFullPath(licensePath);
+    var licenseInfo = new FileInfo(fullLicensePath);
+    if (!licenseInfo.Exists || licenseInfo.Length is <= 0 or > 64 * 1024)
+        throw new LicenseInstallException("Replacement license file is missing or has an invalid size.");
+
+    var history = new PersistentAgentActivationHistory(activationHistoryPath, protector);
+    _ = history.Read();
+    var provisionedSigner = new PersistentDeviceAttestationSigner(deviceSeedPath, protector);
+    var provisionedMachine = new WindowsHardwareIdentityProvider(new WindowsHardwareSource()).GetMachineIdentity();
+    var result = ProductionLicensePreflight.Validate(
+        File.ReadAllBytes(fullLicensePath),
+        provisionedMachine.MachineCode,
+        provisionedSigner.PublicKey,
+        DateTimeOffset.UtcNow);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        valid = true,
+        license_id = result.LicenseId,
+        customer = result.Customer,
+        expires_at = result.ExpiresAt is null ? null : LicenseDocument.FormatTimestamp(result.ExpiresAt.Value),
+        state = result.State.ToString().ToLowerInvariant(),
     }, new JsonSerializerOptions { WriteIndented = true }));
 }
 

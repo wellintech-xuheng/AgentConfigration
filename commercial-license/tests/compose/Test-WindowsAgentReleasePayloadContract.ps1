@@ -10,6 +10,7 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Pat
 $installerPath = Join-Path $repoRoot 'commercial-license\scripts\Install-WindowsAgent.ps1'
 $machineCodePath = Join-Path $repoRoot 'commercial-license\scripts\Get-MachineCode.ps1'
 $upgradePath = Join-Path $repoRoot 'commercial-license\scripts\Upgrade-WindowsAgent.ps1'
+$migrationPath = Join-Path $repoRoot 'commercial-license\scripts\Migrate-UnactivatedWindowsAgent.ps1'
 $payloadHelperPath = Join-Path $repoRoot 'commercial-license\scripts\WindowsAgentPayload.ps1'
 $builderPath = Join-Path $repoRoot 'commercial-license\scripts\Build-WindowsAgentPayload.ps1'
 $gatewayDockerfilePath = Join-Path $repoRoot 'commercial-license\Dockerfile.gateway'
@@ -303,6 +304,10 @@ if ($null -ne $machineCode) {
 $upgrade = Read-PowerShellSource -Path $upgradePath -Label 'Windows Agent upgrade tool'
 if ($null -ne $upgrade) {
     Assert-CustomerPayloadConsumer -Source $upgrade -Label 'Upgrade tool'
+}
+$migration = Read-PowerShellSource -Path $migrationPath -Label 'Unactivated Windows Agent migration tool'
+if ($null -ne $migration) {
+    Assert-CustomerPayloadConsumer -Source $migration -Label 'Unactivated migration tool'
 }
 
 $gatewayDockerfileExists = Test-Path -LiteralPath $gatewayDockerfilePath -PathType Leaf

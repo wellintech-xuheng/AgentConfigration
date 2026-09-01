@@ -36,6 +36,19 @@ Run `Install-WindowsAgent.ps1` once from an elevated PowerShell 7 (`pwsh`) windo
 The installer deliberately refuses to overwrite an existing service or state directory: reprovisioning rotates the device
 key and invalidates every existing license.
 
+For the specifically reviewed legacy Agent build whose service was installed but never activated and whose old Compose
+project has no containers, use `Migrate-UnactivatedWindowsAgent.ps1` from the new release directory instead of rerunning
+the installer. It accepts only the embedded legacy executable SHA-256 allowlist, uses the candidate Agent's read-only
+`migration-status` command to prove the protected lifecycle is still `provisioned`, copies and cryptographically validates
+the three Gateway mTLS files, atomically replaces the Agent, changes only the service Gateway-CA path, and ends at
+`AwaitingGatewayProof`. After preparing and starting the new Compose deployment, run
+`Finalize-UnactivatedWindowsAgentMigration.ps1 -PublicBaseUri <loopback-origin>` to verify listener ownership, exact
+Compose mounts, live mTLS identity, HTTP 423 locked status and internal HTTP 403 denial. It records `CommitRecorded`
+while uploads are quiesced, then records `Committed` only after the Agent listener is restored. Before that commit boundary,
+`Recover-UnactivatedWindowsAgentMigration.ps1` restores the authenticated previous Agent, original service environment
+and pre-migration no-Gateway state. At or after `CommitRecorded`, the same command performs only idempotent forward repair
+of the new Agent listener and never rolls the committed migration backward. None of these tools deletes the legacy repository.
+
 The installer:
 
 - validates the manifest, size and SHA-256 of the precompiled self-contained `win-x64` Agent before persistent changes;

@@ -116,6 +116,7 @@ if (Test-Path -LiteralPath $workflowPath -PathType Leaf) {
     $workflow = [IO.File]::ReadAllText($workflowPath, [Text.UTF8Encoding]::new($false, $true))
     foreach ($contractScript in @(
         'Test-Phase3StaticAcceptance.ps1',
+        'Test-WindowsUnactivatedMigrationContract.ps1',
         'Test-WindowsAgentReleasePayloadContract.ps1',
         'Test-OnlineReleaseContract.ps1',
         'Test-OnlineReleaseFailureContracts.ps1'

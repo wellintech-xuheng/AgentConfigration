@@ -36,6 +36,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\tests\compose\Test-WindowsUpgradeRecoveryContract.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\commercial-license\tests\compose\Test-WindowsUnactivatedMigrationContract.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\tests\compose\Test-WindowsAgentReleasePayloadContract.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\tests\compose\Test-OnlineReleaseContract.ps1

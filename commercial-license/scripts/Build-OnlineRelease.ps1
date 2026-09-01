@@ -252,9 +252,6 @@ try {
         throw "Windows Agent payload builder was not found: $payloadBuilderPath"
     }
     & $payloadBuilderPath -RepositoryRoot $stagingRoot -OutputRoot $stagingRoot
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Windows Agent payload build failed.'
-    }
 
     $agentManifestPath = Join-Path $stagingRoot 'payload\windows-agent\manifest.json'
     $agentExecutablePath = Join-Path $stagingRoot 'payload\windows-agent\CommercialLicense.WindowsAgent.Host.exe'

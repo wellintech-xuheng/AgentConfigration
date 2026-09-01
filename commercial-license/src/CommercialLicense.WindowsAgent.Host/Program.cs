@@ -33,6 +33,11 @@ if (args.Length == 1 && string.Equals(args[0], "request", StringComparison.Ordin
     PrintLicenseRequest(deviceSeedPath, activationHistoryPath, protector);
     return;
 }
+if (args.Length == 1 && string.Equals(args[0], "migration-status", StringComparison.OrdinalIgnoreCase))
+{
+    PrintMigrationStatus(stateRoot, deviceSeedPath, activationHistoryPath, protector);
+    return;
+}
 if (args.Length == 2 && string.Equals(args[0], "verify-license", StringComparison.OrdinalIgnoreCase))
 {
     PrintLicenseVerification(args[1], deviceSeedPath, activationHistoryPath, protector);
@@ -142,6 +147,31 @@ static void PrintLicenseRequest(string deviceSeedPath, string activationHistoryP
         device_public_key = Base64Url.Encode(provisionedSigner.PublicKey),
     }, new JsonSerializerOptions { WriteIndented = true }));
 }
+
+static void PrintMigrationStatus(
+    string stateRoot,
+    string deviceSeedPath,
+    string activationHistoryPath,
+    ISecretProtector protector)
+{
+    var history = new PersistentAgentActivationHistory(activationHistoryPath, protector).Read();
+    var signer = new PersistentDeviceAttestationSigner(deviceSeedPath, protector);
+    var machine = new WindowsHardwareIdentityProvider(new WindowsHardwareSource()).GetMachineIdentity();
+    var trustedTimeRoot = Path.Combine(stateRoot, "trusted-time");
+    var trustedTimePresent = File.Exists(trustedTimeRoot) || Directory.Exists(trustedTimeRoot);
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        migration_status_version = 1,
+        machine_code = machine.MachineCode,
+        device_public_key = Base64Url.Encode(signer.PublicKey),
+        activation_history_phase = history.Phase.ToString().ToLowerInvariant(),
+        license_present = PathExists(Path.Combine(stateRoot, "license.json")),
+        activation_present = PathExists(Path.Combine(stateRoot, "activation.dpapi")),
+        trusted_time_present = trustedTimePresent,
+    }, new JsonSerializerOptions { WriteIndented = true }));
+}
+
+static bool PathExists(string path) => File.Exists(path) || Directory.Exists(path);
 
 static void PrintLicenseVerification(
     string licensePath,

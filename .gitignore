@@ -281,6 +281,7 @@ commercial-license/**/*.p12
 commercial-license/**/*issuer-private*
 commercial-license/**/*device-private*
 commercial-license/**/*trusted-time*
+unactivated-migration-transaction.txt
 
 # dify-agent-runtime
 dify-agent-runtime/bin/

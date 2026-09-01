@@ -24,6 +24,9 @@ $renewWindowsAgentMtlsPath = Join-Path $repoRoot 'commercial-license\scripts\Ren
 $upgradeWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Upgrade-WindowsAgent.ps1'
 $finalizeWindowsAgentUpgradePath = Join-Path $repoRoot 'commercial-license\scripts\Finalize-WindowsAgentUpgrade.ps1'
 $recoverWindowsAgentUpgradePath = Join-Path $repoRoot 'commercial-license\scripts\Recover-WindowsAgentUpgrade.ps1'
+$migrateUnactivatedWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Migrate-UnactivatedWindowsAgent.ps1'
+$finalizeUnactivatedWindowsAgentMigrationPath = Join-Path $repoRoot 'commercial-license\scripts\Finalize-UnactivatedWindowsAgentMigration.ps1'
+$recoverUnactivatedWindowsAgentMigrationPath = Join-Path $repoRoot 'commercial-license\scripts\Recover-UnactivatedWindowsAgentMigration.ps1'
 
 function Add-Pass([string]$message) {
     $script:Passes.Add($message)
@@ -299,6 +302,25 @@ if (Test-Path -LiteralPath $upgradeWindowsAgentPath) {
     }
     catch {
         Add-Failure "Windows Agent upgrade tool parses as PowerShell ($($_.Exception.Message))"
+    }
+}
+
+foreach ($migrationToolPath in @(
+    $migrateUnactivatedWindowsAgentPath,
+    $finalizeUnactivatedWindowsAgentMigrationPath,
+    $recoverUnactivatedWindowsAgentMigrationPath
+)) {
+    Assert-True (Test-Path -LiteralPath $migrationToolPath -PathType Leaf) "Unactivated migration tool exists: $migrationToolPath"
+    if (Test-Path -LiteralPath $migrationToolPath -PathType Leaf) {
+        $migrationTool = Get-Content -LiteralPath $migrationToolPath -Raw
+        Assert-True ($migrationTool -match 'Global\\DifyCommercialLicenseMaintenance') "Unactivated migration tool shares the maintenance mutex: $migrationToolPath"
+        try {
+            [void][scriptblock]::Create($migrationTool)
+            Add-Pass "Unactivated migration tool parses as PowerShell: $migrationToolPath"
+        }
+        catch {
+            Add-Failure "Unactivated migration tool parses as PowerShell: $migrationToolPath ($($_.Exception.Message))"
+        }
     }
 }
 

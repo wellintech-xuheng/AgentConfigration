@@ -83,6 +83,7 @@ if ($builderExists) {
         Assert-True -Condition ($source.Contains($boundary, [StringComparison]::OrdinalIgnoreCase)) -Message "Release builder has an exclusion boundary for $boundary"
     }
     Assert-True -Condition ($source -match '(?i)Build-WindowsAgentPayload\.ps1') -Message 'Release builder invokes the Windows Agent payload builder'
+    Assert-True -Condition ($source -notmatch '(?s)&\s*\$payloadBuilderPath.*?\$LASTEXITCODE') -Message 'Release builder trusts PowerShell exceptions and does not misread a cleanup command exit code'
     Assert-True -Condition ($source -match '(?i)release-manifest\.json') -Message 'Release builder emits a release manifest'
     Assert-True -Condition ($source -match '(?i)(?:ZipFile|Compress-Archive)') -Message 'Release builder emits a ZIP archive'
     Assert-True -Condition ($source -match '(?i)Get-FileHash[^\r\n]*SHA256') -Message 'Release builder emits SHA-256 evidence'
@@ -158,6 +159,9 @@ if ($builderExists) {
                 'README.md',
                 'docker/docker-compose.yaml',
                 'commercial-license/scripts/Install-WindowsAgent.ps1',
+                'commercial-license/scripts/Migrate-UnactivatedWindowsAgent.ps1',
+                'commercial-license/scripts/Finalize-UnactivatedWindowsAgentMigration.ps1',
+                'commercial-license/scripts/Recover-UnactivatedWindowsAgentMigration.ps1',
                 'payload/windows-agent/manifest.json',
                 'payload/windows-agent/CommercialLicense.WindowsAgent.Host.exe'
             )) {

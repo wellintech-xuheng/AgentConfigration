@@ -8,9 +8,21 @@ RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "120";\nAcquire::https
 
 # Install uv
 ENV UV_VERSION=0.8.9
-ENV UV_HTTP_TIMEOUT=120
+# The bootstrap download happens before uv exists, so pip needs the same
+# per-request read timeout and retry budget as the later dependency sync.
+ENV PIP_DEFAULT_TIMEOUT=600
+ENV PIP_RETRIES=5
+# Customer Docker Desktop deployments often traverse slow or unstable registry
+# links. These are per-request read timeouts plus a bounded retry count, not a
+# ten-minute bound on the complete build.
+ENV UV_HTTP_TIMEOUT=600
+ENV UV_HTTP_RETRIES=5
+# A BuildKit cache is a separate filesystem from the virtualenv. Copy packages
+# into the environment so a later cache cleanup cannot break the built image.
+ENV UV_LINK_MODE=copy
 
-RUN pip install --no-cache-dir uv==${UV_VERSION}
+RUN --mount=type=cache,id=dify-commercial-pip-v1,target=/root/.cache/pip \
+    pip install uv==${UV_VERSION}
 
 
 FROM base AS packages
@@ -31,7 +43,8 @@ COPY api/providers ./providers
 COPY dify-agent/pyproject.toml dify-agent/README.md /app/dify-agent/
 COPY dify-agent/src /app/dify-agent/src
 # Trust the checked-in lock during image builds; local path sources are copied from the repository context.
-RUN uv sync --frozen --no-dev --no-editable
+RUN --mount=type=cache,id=dify-commercial-uv-v1,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable
 
 # Test stage used by local/CI release verification. It deliberately keeps
 # development dependencies out of the production image while reusing the
@@ -41,7 +54,8 @@ FROM packages AS test
 ENV VIRTUAL_ENV=/app/api/.venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
-RUN uv sync --frozen --group dev --no-editable
+RUN --mount=type=cache,id=dify-commercial-uv-v1,target=/root/.cache/uv \
+    uv sync --frozen --group dev --no-editable
 
 COPY api /app/api/
 COPY --from=api_test_source . /app/api/tests/

@@ -47,9 +47,11 @@ The installer:
 - adds a program/port firewall rule restricted to detected Docker Desktop or WSL virtual networks;
 - verifies the Windows service is running and owns a TCP listener on port 19443.
 
-`Get-MachineCode.ps1` prints a strict JSON license request containing the request version, product identifier, existing
-machine code and device public key. Pass `-OutputPath .\license-request.json` to save the same UTF-8 JSON for transfer to
-the offline issuer. It never rotates the machine identity.
+Run `Get-MachineCode.ps1` from the same elevated PowerShell 7 (`pwsh`) window used for installation. The provisioned
+device identity is intentionally readable only by LocalSystem and local Administrators, so the tool fails early with an
+explicit elevation error in a normal terminal. It prints a strict JSON license request containing the request version,
+product identifier, existing machine code and device public key. Pass `-OutputPath .\license-request.json` to save the
+same UTF-8 JSON for transfer to the offline issuer. It never rotates the machine identity.
 
 The local mTLS certificates have a ten-year transport lifetime; this is independent of the commercial license term.
 Before they expire, run `Renew-WindowsAgentMtls.ps1` from an elevated PowerShell 7 (`pwsh`) window. The tool stages and validates

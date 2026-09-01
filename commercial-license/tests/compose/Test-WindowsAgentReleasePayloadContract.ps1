@@ -8,6 +8,7 @@ $script:Failures = [Collections.Generic.List[string]]::new()
 $script:Passes = [Collections.Generic.List[string]]::new()
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
 $installerPath = Join-Path $repoRoot 'commercial-license\scripts\Install-WindowsAgent.ps1'
+$machineCodePath = Join-Path $repoRoot 'commercial-license\scripts\Get-MachineCode.ps1'
 $upgradePath = Join-Path $repoRoot 'commercial-license\scripts\Upgrade-WindowsAgent.ps1'
 $payloadHelperPath = Join-Path $repoRoot 'commercial-license\scripts\WindowsAgentPayload.ps1'
 $builderPath = Join-Path $repoRoot 'commercial-license\scripts\Build-WindowsAgentPayload.ps1'
@@ -288,6 +289,16 @@ if ($null -ne $installer) {
         $postCopyPreProvision -match '(?is)Get-FileHash.{0,160}(?:\$installedExecutable|\$executable|CommercialLicense\.WindowsAgent\.Host\.exe)' -and
         $postCopyPreProvision -match '(?i)SHA256' -and
         $postCopyPreProvision -match '(?i)throw') -Message 'Installer verifies the installed Agent SHA-256 against the staged payload before provisioning'
+}
+$machineCode = Read-PowerShellSource -Path $machineCodePath -Label 'Machine code request tool'
+if ($null -ne $machineCode) {
+    Assert-True -Condition ($machineCode -match '(?i)WindowsPrincipal' -and
+        $machineCode -match '(?i)WindowsBuiltInRole.*Administrator' -and
+        $machineCode -match '(?i)elevated.*pwsh') -Message 'Machine code tool fails early with an explicit elevated-pwsh requirement'
+    $elevationCheckIndex = $machineCode.IndexOf('WindowsPrincipal', [StringComparison]::Ordinal)
+    $protectedExecutableCheckIndex = $machineCode.IndexOf('Test-Path -LiteralPath $executable', [StringComparison]::Ordinal)
+    Assert-True -Condition ($elevationCheckIndex -ge 0 -and
+        $protectedExecutableCheckIndex -gt $elevationCheckIndex) -Message 'Machine code tool checks elevation before probing the protected Agent executable'
 }
 $upgrade = Read-PowerShellSource -Path $upgradePath -Label 'Windows Agent upgrade tool'
 if ($null -ne $upgrade) {

@@ -9,6 +9,11 @@ $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion -lt [version]'7.4') {
     throw 'PowerShell 7.4 or later is required. Run this script with pwsh.'
 }
+$currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$currentPrincipal = [Security.Principal.WindowsPrincipal]::new($currentIdentity)
+if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'Get-MachineCode.ps1 must run from an elevated pwsh window because the provisioned device identity is protected for LocalSystem and Administrators.'
+}
 $executable = Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'
 if (-not (Test-Path -LiteralPath $executable)) {
     throw 'Dify Commercial License Agent is not installed.'

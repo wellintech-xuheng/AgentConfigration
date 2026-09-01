@@ -75,7 +75,8 @@ IDMP 插件包、IDMP API Key、服务地址和生产凭据由部署方另行提
    pwsh -File .\commercial-license\scripts\Install-WindowsAgent.ps1
    ```
 
-3. 生成本机授权申请文件：
+3. 保持当前“管理员权限”的 `pwsh` 窗口不变，生成本机授权申请文件。授权代理的设备身份只允许
+   LocalSystem 和本机管理员读取，因此不要切换到普通权限终端：
 
    ```powershell
    pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json

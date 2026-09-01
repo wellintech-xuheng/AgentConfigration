@@ -42,6 +42,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\tests\compose\Test-OnlineReleaseFailureContracts.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\commercial-license\tests\compose\Test-ProductionBuildNetworkResilienceContract.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\commercial-license\scripts\Test-ReleaseSafety.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

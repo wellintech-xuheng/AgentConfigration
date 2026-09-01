@@ -58,12 +58,18 @@ IDMP 插件包、IDMP API Key、服务地址和生产凭据由部署方另行提
 
 1. 准备以下环境：
 
-   - Windows 10/11 或 Windows Server；
+   - Windows 10/11；
    - Docker Desktop，并切换为 Linux 容器；
-   - .NET 8 SDK；
    - PowerShell 7.4 或更高版本。
 
-2. 使用管理员权限打开 `pwsh`，在仓库根目录安装授权代理：
+   客户电脑不需要安装 .NET SDK 或 .NET Runtime。当前版本尚无 Windows Server + Docker Desktop 的真实验收
+   证据；Windows Server 不在当前承诺范围内，现场遇到此环境时应停止并另行确认容器运行方案。
+
+2. 客户必须使用软件供应方通过正式发布流程生成并提供或上传到 GitHub Releases 的发布 ZIP。普通
+   `git clone`、GitHub “Download ZIP”以及自动生成的“Source code”压缩包不包含预编译的自包含 Windows
+   Agent，不能作为安装包。预编译 Agent 的实际大小和 SHA-256 以发布包内
+   `payload/windows-agent/manifest.json` 为准。核对同名 `.zip.sha256` 后完整解压，再使用管理员权限打开
+   `pwsh`，在发布包根目录安装授权代理：
 
    ```powershell
    pwsh -File .\commercial-license\scripts\Install-WindowsAgent.ps1
@@ -75,7 +81,8 @@ IDMP 插件包、IDMP API Key、服务地址和生产凭据由部署方另行提
    pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json
    ```
 
-4. 将生成的 `license-request.json` 交给授权提供方，并说明需要永久授权还是期限授权。申请文件只包含机器码和设备公钥，不包含设备私钥。
+4. 将生成的 `license-request.json` 交给授权提供方，并说明需要永久授权还是期限授权。申请文件包含申请
+   版本、产品标识、机器码和设备公钥，不包含设备私钥。
 
 5. 授权提供方返回签名后的 JSON 授权文件。启动平台后打开 `/license`，选择该文件并上传。
 

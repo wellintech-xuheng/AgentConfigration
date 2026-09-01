@@ -19,6 +19,14 @@ if ($PSVersionTable.PSVersion -lt [version]'7.4') {
 if (-not $RepositoryRoot) {
     $RepositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 }
+$payloadHelper = Join-Path $PSScriptRoot 'WindowsAgentPayload.ps1'
+if (-not (Test-Path -LiteralPath $payloadHelper -PathType Leaf)) {
+    throw "Windows Agent payload helper not found: $payloadHelper"
+}
+if (((Get-Item -LiteralPath $payloadHelper -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw 'Windows Agent payload helper must not be a symbolic link or reparse point.'
+}
+. $payloadHelper
 
 function Assert-Administrator {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -112,12 +120,19 @@ function Remove-ExactChildDirectory([string]$Parent, [string]$Child) {
     Remove-Item -LiteralPath $childPath -Recurse -Force
 }
 
-function Invoke-AgentJson([string]$Executable, [string[]]$Arguments) {
-    $output = & $Executable @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "Agent command failed: $($Arguments[0])"
+function Invoke-AgentJson([string]$Executable, [string[]]$Arguments, [string]$StateDirectory) {
+    $originalStateEnvironment = $env:COMMERCIAL_LICENSE_STATE_DIR
+    try {
+        $env:COMMERCIAL_LICENSE_STATE_DIR = $StateDirectory
+        $output = & $Executable @Arguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "Agent command failed: $($Arguments[0])"
+        }
+        return ($output | Out-String | ConvertFrom-Json)
     }
-    return ($output | Out-String | ConvertFrom-Json)
+    finally {
+        $env:COMMERCIAL_LICENSE_STATE_DIR = $originalStateEnvironment
+    }
 }
 
 function Get-IdentityValue([object]$Payload, [string]$CamelName, [string]$SnakeName) {
@@ -238,26 +253,37 @@ if ($service.Status -ne 'Running') {
     throw "Service $serviceName must be running before upgrade."
 }
 
-$hostProject = Join-Path $RepositoryRoot 'commercial-license\src\CommercialLicense.WindowsAgent.Host\CommercialLicense.WindowsAgent.Host.csproj'
+$payloadRoot = Join-Path $RepositoryRoot 'payload\windows-agent'
 $composeFile = Join-Path $RepositoryRoot 'docker\docker-compose.yaml'
 $envFile = Join-Path $RepositoryRoot 'docker\.env'
 $installedExecutable = Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'
 $resolvedLicensePath = (Resolve-Path -LiteralPath $LicensePath).Path
-foreach ($requiredPath in @($hostProject, $composeFile, $envFile, $StateRoot, $installedExecutable, $resolvedLicensePath)) {
+foreach ($requiredPath in @($composeFile, $envFile, $StateRoot, $installedExecutable, $resolvedLicensePath)) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {
         throw "Required upgrade path does not exist: $requiredPath"
     }
 }
 Assert-NoReparsePoint -Path $StateRoot
 Assert-NoReparsePoint -Path $InstallRoot
+
+# Validate the complete release payload before any Agent/Gateway call can advance
+# trusted time or otherwise mutate protected runtime state.
+$payloadPreflightParent = [IO.Path]::GetTempPath()
+$payloadPreflightStaging = Join-Path $payloadPreflightParent ("dify-commercial-payload-preflight-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $payloadPreflightStaging | Out-Null
+try {
+    Copy-ValidatedWindowsAgentPayload -PayloadRoot $payloadRoot -StagingRoot $payloadPreflightStaging | Out-Null
+}
+finally {
+    Remove-ExactChildDirectory -Parent $payloadPreflightParent -Child $payloadPreflightStaging
+}
+
 Assert-ServiceBinding -ServiceName $serviceName -ExpectedExecutable $installedExecutable -ExpectedStateRoot $StateRoot -ExpectedPort $Port
 
 & docker version --format '{{.Server.Version}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop is not available.' }
 
-$originalStateEnvironment = $env:COMMERCIAL_LICENSE_STATE_DIR
-$env:COMMERCIAL_LICENSE_STATE_DIR = $StateRoot
-$baselineIdentity = Invoke-AgentJson -Executable $installedExecutable -Arguments @('request')
+$baselineIdentity = Invoke-AgentJson -Executable $installedExecutable -Arguments @('request') -StateDirectory $StateRoot
 $baselineMachineCode = Get-IdentityValue $baselineIdentity 'machineCode' 'machine_code'
 $baselineDeviceKey = Get-IdentityValue $baselineIdentity 'devicePublicKey' 'device_public_key'
 Wait-AgentListener -ServiceName $serviceName -ListenPort $Port
@@ -277,6 +303,7 @@ $baselineLicenseSha256 = (Get-FileHash -LiteralPath $baselineLicensePath -Algori
 
 $temporaryParent = [IO.Path]::GetTempPath()
 $staging = Join-Path $temporaryParent ("dify-commercial-upgrade-" + [guid]::NewGuid().ToString('N'))
+$stagedExecutable = $null
 $backupParent = Join-Path $env:ProgramData 'DifyCommercialLicenseUpgradeBackups'
 if (Test-Path -LiteralPath $backupParent -PathType Container) {
     Assert-NoReparsePoint -Path $backupParent
@@ -292,7 +319,6 @@ if (Test-Path -LiteralPath $backupParent -PathType Container) {
     }
 }
 $backupRoot = Join-Path $backupParent ((Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $staging | Out-Null
 New-Item -ItemType Directory -Path $backupParent -Force | Out-Null
 Assert-NoReparsePoint -Path $backupParent
 Set-PrivateDirectoryAcl -Path $backupParent
@@ -354,6 +380,9 @@ catch {
 }
 
 try {
+    New-Item -ItemType Directory -Path $staging | Out-Null
+    $stagedExecutable = Copy-ValidatedWindowsAgentPayload -PayloadRoot $payloadRoot -StagingRoot $staging
+
     Assert-ServiceBinding -ServiceName $serviceName -ExpectedExecutable $installedExecutable -ExpectedStateRoot $StateRoot -ExpectedPort $Port
     Wait-AgentListener -ServiceName $serviceName -ListenPort $Port
     Wait-GatewayHealth -BaseUri $PublicBaseUri
@@ -371,20 +400,13 @@ try {
         throw 'The protected baseline license changed while the maintenance lock was being acquired.'
     }
 
-    & dotnet restore $hostProject --locked-mode -r win-x64
-    if ($LASTEXITCODE -ne 0) { throw 'Windows Agent locked restore failed.' }
-
-    & dotnet publish $hostProject -c Release -r win-x64 --self-contained true --no-restore `
-        -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o $staging
-    if ($LASTEXITCODE -ne 0) { throw 'Windows Agent publish failed.' }
-
-    $stagedExecutable = Join-Path $staging 'CommercialLicense.WindowsAgent.Host.exe'
-    $stagedIdentity = Invoke-AgentJson -Executable $stagedExecutable -Arguments @('request')
+    $stagedIdentity = Invoke-AgentJson -Executable $stagedExecutable -Arguments @('request') -StateDirectory $StateRoot
     if ((Get-IdentityValue $stagedIdentity 'machineCode' 'machine_code') -cne $baselineMachineCode -or
         (Get-IdentityValue $stagedIdentity 'devicePublicKey' 'device_public_key') -cne $baselineDeviceKey) {
         throw 'Staged Agent does not preserve the installed machine identity.'
     }
-    $licensePreflight = Invoke-AgentJson -Executable $stagedExecutable -Arguments @('verify-license', $resolvedLicensePath)
+    $licensePreflight = Invoke-AgentJson -Executable $stagedExecutable `
+        -Arguments @('verify-license', $resolvedLicensePath) -StateDirectory $StateRoot
     if ($licensePreflight.valid -ne $true -or [string]$licensePreflight.state -cne 'valid') {
         throw 'Replacement license preflight did not return a valid result.'
     }
@@ -542,7 +564,6 @@ finally {
     if (-not $upgradeSucceeded -and -not $rollbackAttempted -and $gatewayStopped) {
         & docker compose --env-file $envFile -p $ComposeProject -f $composeFile up -d --no-deps commercial_license_gateway | Out-Null
     }
-    $env:COMMERCIAL_LICENSE_STATE_DIR = $originalStateEnvironment
     if ($maintenanceLockHeld) {
         $maintenanceMutex.ReleaseMutex()
     }

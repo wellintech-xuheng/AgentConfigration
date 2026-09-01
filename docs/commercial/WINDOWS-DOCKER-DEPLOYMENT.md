@@ -2,8 +2,9 @@
 
 ## 支持范围
 
-本版本只支持 Windows 10/11 或 Windows Server 上的 Docker Desktop（Linux 容器）。它保持 Dify Community
-运行模式，但增加独立的离线商业授权边界。每台已授权机器只允许创建一个工作区。
+本版本只支持 Windows 10/11 上的 Docker Desktop（Linux 容器）。它保持 Dify Community 运行模式，但增加
+独立的离线商业授权边界。每台已授权机器只允许创建一个工作区。当前尚无 Windows Server + Docker Desktop
+的真实验收证据；Windows Server 不在当前承诺范围内，现场遇到此环境时应停止并另行确认容器运行方案。
 
 授权分为永久授权和期限授权。期限授权到期后固定宽限 7 天；宽限结束、机器码变化、授权被修改、可信时间
 明显回拨或授权状态损坏时，业务入口会锁定，但不会删除 Dify 数据。
@@ -19,10 +20,28 @@
 
 ## 首次安装
 
-前置条件：Docker Desktop 已切换为 Linux 容器，Windows 已安装 .NET 8 SDK 与 PowerShell 7.4 或更高版本，
-并使用管理员权限启动 `pwsh`。Windows 自带的 PowerShell 5.1 不在支持范围内，脚本会在修改系统前拒绝运行。
+前置条件：Docker Desktop 已切换为 Linux 容器，Windows 已安装 PowerShell 7.4 或更高版本，并使用管理员
+权限启动 `pwsh`。Windows 自带的 PowerShell 5.1 不在支持范围内，脚本会在修改系统前拒绝运行。客户电脑
+不需要安装 .NET SDK，Windows Agent 已包含在正式发布 ZIP 中。
 
-1. 克隆仓库后进入仓库根目录。
+1. 使用软件供应方通过正式发布流程生成并提供或上传到 GitHub Releases 的完整发布 ZIP。普通
+   `git clone`、GitHub “Download ZIP”以及自动生成的“Source code”压缩包不包含预编译的自包含 Windows
+   Agent，不能作为客户安装包。预编译 Agent 的实际大小和 SHA-256 以发布包内
+   `payload/windows-agent/manifest.json` 为准。
+
+   解压前自动校验同名 `.zip.sha256`。把示例文件名改为实际发布文件名：
+
+   ```powershell
+   $zipPath = (Resolve-Path -LiteralPath '.\dify-commercial-online-2026.09.01.zip').Path
+   $checksumPath = $zipPath + '.sha256'
+   $expectedHash = ((Get-Content -LiteralPath $checksumPath -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+   $actualHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+   if ($expectedHash -notmatch '^[0-9a-f]{64}$' -or $actualHash -cne $expectedHash) {
+     throw '发布 ZIP 的 SHA-256 校验失败，停止部署。'
+   }
+   ```
+
+   只有脚本没有报错时才能完整解压并进入发布包根目录。
 2. 启动 Docker Desktop，确认 `docker version` 的 Server 部分可用。
 3. 在管理员 `pwsh` 中安装 Windows 授权代理：
 
@@ -39,7 +58,7 @@
    pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json
    ```
 
-   把 `license-request.json` 交给授权提供方。它只包含机器码和设备公钥，不包含私钥。
+   把 `license-request.json` 交给授权提供方。它包含申请版本、产品标识、机器码和设备公钥，不包含私钥。
 
 5. 生成本地配置和随机内部密钥（不会覆盖已有配置，也不要提交生成的文件）：
 
@@ -71,6 +90,13 @@
 已安装客户必须在原部署仓库目录中升级，不要再次运行 `Install-WindowsAgent.ps1`，也不要删除或替换
 `%ProgramData%\DifyCommercialLicense`。当发行方更换授权签发密钥时，先用现有安装生成授权申请文件，
 取得绑定同一机器码和设备公钥的新授权文件，再在管理员 `pwsh` 中执行：
+
+升级前先取得新的正式发布 ZIP 及同名 `.zip.sha256`，使用首次安装中的命令验证哈希，并备份原部署目录的
+`docker\.env`、`docker\envs\commercial-license.env`、`docker\volumes` 和
+`%ProgramData%\DifyCommercialLicense`。**不要先删除、重命名或整体替换原部署目录。** 将新发布 ZIP 的
+内容覆盖合并到原部署目录；发布 ZIP 不包含现场 `.env`、运行数据和证书，覆盖合并时必须确认这些原有文件和
+目录仍然保留。随后从原部署目录运行升级命令，使工具同时使用新发布包的
+`payload\windows-agent`、原部署配置和原 Docker 数据。
 
 ```powershell
 pwsh -File .\commercial-license\scripts\Get-MachineCode.ps1 -OutputPath .\license-request.json

@@ -9,13 +9,36 @@ fresh database, Redis, Sandbox and plugin internal secrets. It refuses to overwr
 Run `Test-ReleaseSafety.ps1` before each commit/tag. It rejects runtime state, Docker volumes, private certificate/key
 containers, local `.env` files and credential-like DSL values from the release file set.
 
+Release maintainers create the customer package only from a reviewed, clean worktree:
+
+- Git must be installed and the source must be a real Git worktree;
+- PowerShell 7.4 or later must run the build;
+- the release machine must have the .NET 8 SDK and access to the configured NuGet/build sources;
+- `OutputRoot` must be outside the source repository.
+
+```powershell
+pwsh -File .\commercial-license\scripts\Build-OnlineRelease.ps1 `
+  -OutputRoot D:\AgentConfiguration-Releases `
+  -ReleaseName dify-commercial-online-<version>
+```
+
+The command runs release safety first, exports an immutable `git archive HEAD` into an isolated staging directory,
+builds the self-contained `win-x64` Agent from that frozen snapshot, writes `release-manifest.json`, and emits a complete
+ZIP plus `.zip.sha256`. A dirty worktree is rejected by default. `-AllowDirty` copies reviewed working-tree files only for
+development contract testing and must not be used for a customer release. Publish a customer ZIP only for a commit whose
+`commercial-release-validation` workflow is fully green. GitHub clone/Source code archives do not contain the generated
+Agent payload; upload the ZIP and checksum produced by this command to GitHub Releases.
+
+Customer machines do not need the .NET SDK or .NET Runtime. They must install only from the generated release ZIP after
+verifying its `.zip.sha256`; the Agent payload size and hash are recorded in `payload/windows-agent/manifest.json`.
+
 Run `Install-WindowsAgent.ps1` once from an elevated PowerShell 7 (`pwsh`) window on the licensed Docker Desktop host.
 The installer deliberately refuses to overwrite an existing service or state directory: reprovisioning rotates the device
 key and invalidates every existing license.
 
 The installer:
 
-- publishes a self-contained `win-x64` Agent using locked NuGet dependencies;
+- validates the manifest, size and SHA-256 of the precompiled self-contained `win-x64` Agent before persistent changes;
 - provisions the DPAPI-protected device key and activation-history marker;
 - creates a per-machine, non-exportable local CA and separate Agent-server/Gateway-client certificates;
 - stores Agent secrets below `%ProgramData%` with inherited ACLs removed;
@@ -24,9 +47,9 @@ The installer:
 - adds a program/port firewall rule restricted to detected Docker Desktop or WSL virtual networks;
 - verifies the Windows service is running and owns a TCP listener on port 19443.
 
-`Get-MachineCode.ps1` prints a strict JSON license request containing the existing machine code and device public key.
-Pass `-OutputPath .\license-request.json` to save the same UTF-8 JSON for transfer to the offline issuer. It never
-rotates the machine identity.
+`Get-MachineCode.ps1` prints a strict JSON license request containing the request version, product identifier, existing
+machine code and device public key. Pass `-OutputPath .\license-request.json` to save the same UTF-8 JSON for transfer to
+the offline issuer. It never rotates the machine identity.
 
 The local mTLS certificates have a ten-year transport lifetime; this is independent of the commercial license term.
 Before they expire, run `Renew-WindowsAgentMtls.ps1` from an elevated PowerShell 7 (`pwsh`) window. The tool stages and validates
@@ -45,6 +68,11 @@ binding, candidate Agent hash, Compose project/service labels and candidate Gate
 upload, status validation and the 204 empty authorization proof from the verified local `api` container to that Gateway
 service before recording `Committed`. Install, mTLS renewal, component upgrade and finalization share one machine-wide
 maintenance mutex.
+
+Before an upgrade, verify the new generated release ZIP and merge its contents into the original deployment directory
+without deleting or replacing that directory. Preserve `docker/.env`, `docker/envs/commercial-license.env`,
+`docker/volumes`, the Docker mTLS files and `%ProgramData%\DifyCommercialLicense`; then run the upgrade from that original
+directory so it consumes the new `payload/windows-agent` together with the existing deployment configuration and data.
 
 If Windows, Docker Desktop or the host loses power after a component mutation phase was persisted, run
 `Recover-WindowsAgentUpgrade.ps1` with the printed transaction directory and the same public base URI. Recovery accepts

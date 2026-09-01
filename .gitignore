@@ -240,6 +240,7 @@ mise.toml
 # AI Assistant
 .roo/
 /.claude/worktrees/
+/.codegraph/
 api/.env.backup
 /clickzetta
 

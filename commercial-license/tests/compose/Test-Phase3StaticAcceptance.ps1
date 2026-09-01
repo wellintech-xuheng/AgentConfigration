@@ -18,6 +18,8 @@ $commercialEnvExamplePath = Join-Path $repoRoot 'docker\envs\commercial-license.
 $dockerEnvExamplePath = Join-Path $repoRoot 'docker\.env.example'
 $prepareDeploymentPath = Join-Path $repoRoot 'commercial-license\scripts\Prepare-CommercialDeployment.ps1'
 $installWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Install-WindowsAgent.ps1'
+$windowsAgentPayloadHelperPath = Join-Path $repoRoot 'commercial-license\scripts\WindowsAgentPayload.ps1'
+$buildWindowsAgentPayloadPath = Join-Path $repoRoot 'commercial-license\scripts\Build-WindowsAgentPayload.ps1'
 $renewWindowsAgentMtlsPath = Join-Path $repoRoot 'commercial-license\scripts\Renew-WindowsAgentMtls.ps1'
 $upgradeWindowsAgentPath = Join-Path $repoRoot 'commercial-license\scripts\Upgrade-WindowsAgent.ps1'
 $finalizeWindowsAgentUpgradePath = Join-Path $repoRoot 'commercial-license\scripts\Finalize-WindowsAgentUpgrade.ps1'
@@ -220,14 +222,30 @@ if (Test-Path -LiteralPath $nginxConfigPath) {
 Assert-True (Test-Path -LiteralPath $installWindowsAgentPath) 'Windows Agent installer exists'
 if (Test-Path -LiteralPath $installWindowsAgentPath) {
     $installer = Get-Content -LiteralPath $installWindowsAgentPath -Raw
-    Assert-True ($installer -match '(?m)^\s*& dotnet restore .* --locked-mode -r win-x64\s*$') 'Windows Agent installer restores the lock file in locked mode'
-    Assert-True ($installer -match '(?m)^\s*& dotnet publish .* --no-restore') 'Windows Agent installer publishes only from the locked restore'
-    Assert-True ($installer -notmatch 'RestoreLockedMode=false') 'Windows Agent installer never disables locked restore'
+    Assert-True ($installer -notmatch '(?im)^\s*&?\s*dotnet(?:\.exe)?\s+(?:restore|publish)\b') 'Windows Agent installer never builds .NET projects on the customer machine'
+    Assert-True ($installer -match '(?im)^\s*\.\s+\$payloadHelper\s*$' -and $installer -match 'Copy-ValidatedWindowsAgentPayload') 'Windows Agent installer uses the shared strict precompiled-payload validator'
     Assert-True ($installer -match '(?m)^catch\s*\{') 'Windows Agent installer has a failed-installation rollback path'
     Assert-True ($installer -match 'sc\.exe delete \$serviceName') 'Windows Agent rollback removes only its exact service'
     Assert-True ($installer -match "Get-NetFirewallRule -Name 'DifyCommercialLicenseAgent-In'") 'Windows Agent rollback removes only its exact firewall rule'
     Assert-True ($installer -match 'Next: run commercial-license/scripts/Prepare-CommercialDeployment\.ps1') 'Windows Agent installer directs operators through secret-generating deployment preparation'
     Assert-True ($installer -match 'Global\\DifyCommercialLicenseMaintenance' -and $installer -match 'WaitOne\(0\)') 'Windows Agent installer shares the maintenance mutex'
+}
+
+Assert-True (Test-Path -LiteralPath $windowsAgentPayloadHelperPath) 'Shared Windows Agent payload validator exists'
+if (Test-Path -LiteralPath $windowsAgentPayloadHelperPath) {
+    $payloadHelperSource = Get-Content -LiteralPath $windowsAgentPayloadHelperPath -Raw
+    Assert-True ($payloadHelperSource -match 'Copy-ValidatedWindowsAgentPayload' -and
+        $payloadHelperSource -match 'Get-FileHash' -and
+        $payloadHelperSource -match 'schemaVersion' -and
+        $payloadHelperSource -match 'GetArrayLength\(\) -ne 1') 'Shared payload helper strictly validates manifest shape, size and SHA-256'
+}
+
+Assert-True (Test-Path -LiteralPath $buildWindowsAgentPayloadPath) 'Windows Agent payload release builder exists'
+if (Test-Path -LiteralPath $buildWindowsAgentPayloadPath) {
+    $payloadBuilderSource = Get-Content -LiteralPath $buildWindowsAgentPayloadPath -Raw
+    Assert-True ($payloadBuilderSource -match 'isolatedHostProject' -and
+        $payloadBuilderSource -match '(?m)^\s*&\s+[^\r\n]+\s+restore\s+\$isolatedHostProject\b' -and
+        $payloadBuilderSource -match '(?m)^\s*&\s+[^\r\n]+\s+publish\s+\$isolatedHostProject\b') 'Windows Agent payload builder restores and publishes only an isolated source copy'
 }
 
 Assert-True (Test-Path -LiteralPath $renewWindowsAgentMtlsPath) 'Windows Agent mTLS renewal tool exists'
@@ -256,8 +274,8 @@ if (Test-Path -LiteralPath $upgradeWindowsAgentPath) {
     Assert-True ($upgradeTool -notmatch 'device-seed\.dpapi|activation-history\.dpapi|activation\.dpapi|trusted-time') 'Windows Agent upgrade never addresses protected identity, activation or trusted-time files'
     Assert-True ($upgradeTool -match 'baseline_license_sha256' -and $upgradeTool -match 'Join-Path \$StateRoot ''license\.json''' -and $upgradeTool -match 'Get-FileHash') 'Windows Agent upgrade records the read-only protected baseline license hash before mutation'
     Assert-True ($upgradeTool -notmatch '(?im)^\s*(Copy-Item|Move-Item|Remove-Item).*\$baselineLicensePath') 'Windows Agent upgrade never writes the protected installed license file'
-    Assert-True ($upgradeTool -match '(?m)^\s*& dotnet restore .* --locked-mode -r win-x64\s*$') 'Windows Agent upgrade restores the lock file in locked mode'
-    Assert-True ($upgradeTool -match '(?m)^\s*& dotnet publish .* --no-restore') 'Windows Agent upgrade publishes only from the locked restore'
+    Assert-True ($upgradeTool -notmatch '(?im)^\s*&?\s*dotnet(?:\.exe)?\s+(?:restore|publish)\b') 'Windows Agent upgrade never builds .NET projects on the customer machine'
+    Assert-True ($upgradeTool -match '(?im)^\s*\.\s+\$payloadHelper\s*$' -and $upgradeTool -match 'Copy-ValidatedWindowsAgentPayload') 'Windows Agent upgrade uses the shared strict precompiled-payload validator'
     Assert-True ($upgradeTool -match 'verify-license') 'Windows Agent upgrade preflights the replacement license without installing it'
     Assert-True ($upgradeTool -match '\[IO\.File\]::Replace') 'Windows Agent upgrade atomically replaces the installed executable'
     Assert-True ($upgradeTool -match '--build' -and $upgradeTool -match '--no-deps' -and $upgradeTool -match '--force-recreate') 'Windows Agent upgrade rebuilds only the commercial Gateway'

@@ -14,6 +14,14 @@ if ($PSVersionTable.PSVersion -lt [version]'7.4') {
 if (-not $RepositoryRoot) {
     $RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 }
+$payloadHelper = Join-Path $PSScriptRoot 'WindowsAgentPayload.ps1'
+if (-not (Test-Path -LiteralPath $payloadHelper -PathType Leaf)) {
+    throw "Windows Agent payload helper not found: $payloadHelper"
+}
+if (((Get-Item -LiteralPath $payloadHelper -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw 'Windows Agent payload helper must not be a symbolic link or reparse point.'
+}
+. $payloadHelper
 
 function Assert-Administrator {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -25,10 +33,13 @@ function Assert-Administrator {
 
 function Set-PrivateDirectoryAcl([string]$Path, [switch]$AllowCurrentUserRead) {
     & icacls.exe $Path /inheritance:r | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Unable to disable inherited ACLs on $Path." }
     & icacls.exe $Path /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Unable to set the private ACL on $Path." }
     if ($AllowCurrentUserRead) {
         $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         & icacls.exe $Path /grant "*$currentSid`:(OI)(CI)R" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Unable to grant the current user read access on $Path." }
     }
 }
 
@@ -36,6 +47,19 @@ function New-RandomPassword {
     $bytes = [byte[]]::new(32)
     [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
     return [Convert]::ToBase64String($bytes)
+}
+
+function Assert-InstallTargetsAbsent {
+    param(
+        [Parameter(Mandatory)]
+        [string[]]$Paths
+    )
+
+    foreach ($path in $Paths) {
+        if (Test-Path -LiteralPath $path) {
+            throw "A Windows Agent installation target already exists and will not be overwritten: $path"
+        }
+    }
 }
 
 function Get-DockerDesktopRemoteNetworks {
@@ -66,11 +90,14 @@ if (Test-Path -LiteralPath $StateRoot) {
     throw "State directory already exists: $StateRoot. Refusing to rotate the device identity or trusted-time state."
 }
 
-$hostProject = Join-Path $RepositoryRoot 'commercial-license\src\CommercialLicense.WindowsAgent.Host\CommercialLicense.WindowsAgent.Host.csproj'
+$payloadRoot = Join-Path $RepositoryRoot 'payload\windows-agent'
 $dockerSecrets = Join-Path $RepositoryRoot 'docker\volumes\commercial-license'
-if (-not (Test-Path -LiteralPath $hostProject)) {
-    throw "Windows Agent project not found below repository root: $RepositoryRoot"
-}
+Assert-InstallTargetsAbsent -Paths @(
+    (Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'),
+    (Join-Path $dockerSecrets 'agent-ca.cer'),
+    (Join-Path $dockerSecrets 'gateway-client.pfx'),
+    (Join-Path $dockerSecrets 'gateway-client-password')
+)
 
 $maintenanceMutex = [Threading.Mutex]::new($false, 'Global\DifyCommercialLicenseMaintenance')
 $maintenanceLockHeld = $false
@@ -92,13 +119,10 @@ $root = $null
 $server = $null
 $gateway = $null
 $serviceCreated = $false
+$payloadValidated = $false
 try {
-    & dotnet restore $hostProject --locked-mode -r win-x64
-    if ($LASTEXITCODE -ne 0) { throw 'Windows Agent locked restore failed.' }
-
-    & dotnet publish $hostProject -c Release -r win-x64 --self-contained true --no-restore `
-        -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o $staging
-    if ($LASTEXITCODE -ne 0) { throw 'Windows Agent publish failed.' }
+    $stagedExecutable = Copy-ValidatedWindowsAgentPayload -PayloadRoot $payloadRoot -StagingRoot $staging
+    $payloadValidated = $true
 
     New-Item -ItemType Directory -Path $InstallRoot | Out-Null
     New-Item -ItemType Directory -Path $StateRoot | Out-Null
@@ -107,8 +131,13 @@ try {
     Set-PrivateDirectoryAcl -Path $StateRoot
     Set-PrivateDirectoryAcl -Path $dockerSecrets -AllowCurrentUserRead
 
-    Copy-Item -LiteralPath (Join-Path $staging 'CommercialLicense.WindowsAgent.Host.exe') `
-        -Destination (Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe')
+    $installedExecutable = Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'
+    Copy-Item -LiteralPath $stagedExecutable -Destination $installedExecutable
+    $stagedExecutableHash = (Get-FileHash -LiteralPath $stagedExecutable -Algorithm SHA256).Hash
+    $installedExecutableHash = (Get-FileHash -LiteralPath $installedExecutable -Algorithm SHA256).Hash
+    if ($installedExecutableHash -cne $stagedExecutableHash) {
+        throw 'Installed Windows Agent executable failed post-copy SHA-256 verification.'
+    }
 
     $serverPassword = New-RandomPassword
     $gatewayPassword = New-RandomPassword
@@ -139,7 +168,7 @@ try {
     Export-PfxCertificate -Cert $gateway -FilePath $gatewayPfxPath `
         -Password (ConvertTo-SecureString $gatewayPassword -AsPlainText -Force) -ChainOption BuildChain -Force | Out-Null
 
-    $executable = Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'
+    $executable = $installedExecutable
     $env:COMMERCIAL_LICENSE_STATE_DIR = $StateRoot
     & $executable provision
     if ($LASTEXITCODE -ne 0) { throw 'Device provisioning failed.' }
@@ -165,41 +194,50 @@ try {
     Start-Service -Name $serviceName
     $service = Get-Service -Name $serviceName
     if ($service.Status -ne 'Running') { throw 'Windows Agent service did not reach Running state.' }
-    $listener = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction Stop
+    $serviceProcess = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'"
+    if ($null -eq $serviceProcess -or $serviceProcess.State -ne 'Running' -or $serviceProcess.ProcessId -le 0) {
+        throw 'Windows Agent service process identity could not be verified.'
+    }
+    $listener = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction Stop)
     if (-not $listener) { throw "Windows Agent is not listening on TCP $Port." }
+    if (-not ($listener.OwningProcess -contains [uint32]$serviceProcess.ProcessId)) {
+        throw "TCP $Port is not owned by the Windows Agent service process."
+    }
 
     Write-Host 'Windows Agent installed. The machine code and device key were printed above.'
     Write-Host "Docker mTLS files: $dockerSecrets"
     Write-Host 'Next: run commercial-license/scripts/Prepare-CommercialDeployment.ps1, then start Compose.'
 }
 catch {
-    if ($serviceCreated -or (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
-        Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
-        & sc.exe delete $serviceName | Out-Null
-    }
-    Get-NetFirewallRule -Name 'DifyCommercialLicenseAgent-In' -ErrorAction SilentlyContinue |
-        Remove-NetFirewallRule -ErrorAction SilentlyContinue
-    foreach ($certificate in @($server, $gateway, $root)) {
-        if ($null -ne $certificate) {
-            Remove-Item -LiteralPath "Cert:\LocalMachine\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue
+    if ($payloadValidated) {
+        if ($serviceCreated -or (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
+            Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
+            & sc.exe delete $serviceName | Out-Null
         }
-    }
-    foreach ($generatedFile in @(
-        (Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'),
-        (Join-Path $dockerSecrets 'agent-ca.cer'),
-        (Join-Path $dockerSecrets 'gateway-client.pfx'),
-        (Join-Path $dockerSecrets 'gateway-client-password')
-    )) {
-        Remove-Item -LiteralPath $generatedFile -Force -ErrorAction SilentlyContinue
-    }
-    if (Test-Path -LiteralPath $StateRoot) {
-        Remove-Item -LiteralPath $StateRoot -Recurse -Force
-    }
-    if (-not $installRootPreexisting -and (Test-Path -LiteralPath $InstallRoot)) {
-        Remove-Item -LiteralPath $InstallRoot -Recurse -Force
-    }
-    if (-not $dockerSecretsPreexisting -and (Test-Path -LiteralPath $dockerSecrets)) {
-        Remove-Item -LiteralPath $dockerSecrets -Force -ErrorAction SilentlyContinue
+        Get-NetFirewallRule -Name 'DifyCommercialLicenseAgent-In' -ErrorAction SilentlyContinue |
+            Remove-NetFirewallRule -ErrorAction SilentlyContinue
+        foreach ($certificate in @($server, $gateway, $root)) {
+            if ($null -ne $certificate) {
+                Remove-Item -LiteralPath "Cert:\LocalMachine\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue
+            }
+        }
+        foreach ($generatedFile in @(
+            (Join-Path $InstallRoot 'CommercialLicense.WindowsAgent.Host.exe'),
+            (Join-Path $dockerSecrets 'agent-ca.cer'),
+            (Join-Path $dockerSecrets 'gateway-client.pfx'),
+            (Join-Path $dockerSecrets 'gateway-client-password')
+        )) {
+            Remove-Item -LiteralPath $generatedFile -Force -ErrorAction SilentlyContinue
+        }
+        if (Test-Path -LiteralPath $StateRoot) {
+            Remove-Item -LiteralPath $StateRoot -Recurse -Force
+        }
+        if (-not $installRootPreexisting -and (Test-Path -LiteralPath $InstallRoot)) {
+            Remove-Item -LiteralPath $InstallRoot -Recurse -Force
+        }
+        if (-not $dockerSecretsPreexisting -and (Test-Path -LiteralPath $dockerSecrets)) {
+            Remove-Item -LiteralPath $dockerSecrets -Force -ErrorAction SilentlyContinue
+        }
     }
     throw
 }

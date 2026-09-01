@@ -122,6 +122,59 @@ if (Test-Path -LiteralPath $workflowPath -PathType Leaf) {
     )) {
         Assert-True -Condition $workflow.Contains($contractScript, [StringComparison]::Ordinal) -Message "CI runs $contractScript"
     }
+    $buildJobMatch = [regex]::Match($workflow, '(?ms)^  build-release-assets:\s*\r?\n(?<body>.*?)(?=^  publish-release:)', [Text.RegularExpressions.RegexOptions]::Multiline)
+    $publishJobMatch = [regex]::Match($workflow, '(?ms)^  publish-release:\s*\r?\n(?<body>.*)\z', [Text.RegularExpressions.RegexOptions]::Multiline)
+    Assert-True -Condition $buildJobMatch.Success -Message 'CI declares a gated read-only build-release-assets job'
+    Assert-True -Condition $publishJobMatch.Success -Message 'CI declares a separate publish-release job'
+    if ($buildJobMatch.Success) {
+        $buildJob = $buildJobMatch.Groups['body'].Value
+        Assert-True -Condition ($buildJob -match '(?m)^    needs: \[license-and-static, api-commercial-tests, offline-web, production-images\]\s*$') -Message 'Release asset build waits for every validation and production-image job'
+        Assert-True -Condition ($buildJob -match "startsWith\(github\.ref, 'refs/tags/commercial-online-'\)") -Message 'Release asset build runs only for commercial-online tags'
+        Assert-True -Condition ($buildJob -match '(?m)^\s+contents: read\s*$') -Message 'Release asset build retains read-only repository permission'
+        Assert-True -Condition ($buildJob -match '(?m)^\s+persist-credentials: false\s*$') -Message 'Release asset checkout does not persist Git credentials'
+        Assert-True -Condition ($buildJob.Contains('Build-OnlineRelease.ps1', [StringComparison]::Ordinal) -and
+            $buildJob.Contains('release-metadata.json', [StringComparison]::Ordinal) -and
+            $buildJob -match 'actions/upload-artifact@[0-9a-f]{40}') -Message 'Read-only job builds and transfers immutable release assets with metadata'
+        Assert-True -Condition ($buildJob.Contains('github.run_attempt', [StringComparison]::Ordinal) -and
+            $buildJob.Contains('github.run_id', [StringComparison]::Ordinal) -and
+            $buildJob.Contains('outputs:', [StringComparison]::Ordinal) -and
+            $buildJob.Contains('artifact-name:', [StringComparison]::Ordinal)) -Message 'Release artifact identity is immutable across full workflow reruns and exported for failed-job reruns'
+        Assert-True -Condition (-not $buildJob.Contains('contents: write', [StringComparison]::Ordinal) -and
+            -not $buildJob.Contains('GH_TOKEN:', [StringComparison]::Ordinal) -and
+            -not $buildJob.Contains('gh release ', [StringComparison]::Ordinal)) -Message 'Build and dependency execution cannot access release write credentials'
+    }
+    if ($publishJobMatch.Success) {
+        $publishJob = $publishJobMatch.Groups['body'].Value
+        Assert-True -Condition ($publishJob -match '(?m)^    needs: \[build-release-assets\]\s*$') -Message 'Publication consumes only the validated release-assets job'
+        Assert-True -Condition ($publishJob -match "startsWith\(github\.ref, 'refs/tags/commercial-online-'\)") -Message 'Release publication runs only for commercial-online tags'
+        Assert-True -Condition ($publishJob -match '(?m)^\s+contents: write\s*$') -Message 'Publication has only contents write permission'
+        Assert-True -Condition ($publishJob -match 'actions/download-artifact@[0-9a-f]{40}') -Message 'Publication downloads the exact artifact produced by the read-only job'
+        Assert-True -Condition ($publishJob.Contains('needs.build-release-assets.outputs.artifact-name', [StringComparison]::Ordinal)) -Message 'Publication downloads the exact artifact identity exported by the successful build attempt'
+        Assert-True -Condition (-not $publishJob.Contains('actions/checkout@', [StringComparison]::Ordinal) -and
+            -not $publishJob.Contains('Build-OnlineRelease.ps1', [StringComparison]::Ordinal) -and
+            -not $publishJob.Contains('dotnet ', [StringComparison]::Ordinal)) -Message 'Write-capable publication never checks out or executes repository and dependency code'
+        Assert-True -Condition ($publishJob -notmatch '(?ms)^    env:.*?GH_TOKEN:' -and
+            $publishJob -match '(?ms)- name: Publish verified release.*?env:\s*\r?\n\s+GH_TOKEN: \$\{\{ github\.token \}\}') -Message 'Ephemeral write token is scoped only to the publication step'
+        Assert-True -Condition ($publishJob.Contains('release-metadata.json', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('GITHUB_SHA', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('git/ref/tags', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('git/tags', [StringComparison]::Ordinal) -and
+            ([regex]::Matches($publishJob, 'Resolve-RemoteTagCommit')).Count -ge 3) -Message 'Publication binds metadata and rechecks the resolved remote tag target immediately before publish'
+        Assert-True -Condition ($publishJob.Contains('gh release view', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('gh release download', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('isDraft', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('gh release upload', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('gh release edit', [StringComparison]::Ordinal)) -Message 'Publication handles matching releases and recoverable drafts idempotently'
+        Assert-True -Condition ($publishJob.Contains('Final draft release asset set changed', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('Final draft state changed before publication', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('Final draft prerelease state changed before publication', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('--prerelease=false', [StringComparison]::Ordinal)) -Message 'Publication rechecks exact draft, prerelease and asset state before upload becomes public'
+        Assert-True -Condition ($publishJob.Contains('isPrerelease,name,body', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('Assert-ReleaseMetadata', [StringComparison]::Ordinal)) -Message 'Idempotent success verifies release title, body and prerelease state'
+        Assert-True -Condition ($publishJob.Contains('gh release create', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('.zip.sha256', [StringComparison]::Ordinal) -and
+            $publishJob.Contains('--verify-tag', [StringComparison]::Ordinal)) -Message 'Publication creates a verified-tag release with ZIP and SHA-256 sidecar'
+    }
 }
 
 foreach ($message in $script:Passes) { Write-Host "[PASS] $message" }

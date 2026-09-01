@@ -79,7 +79,10 @@ public static class GatewayApplication
             var result = await runtime.Authorizer.AuthorizeAsync(token).ConfigureAwait(false);
             return result.IsAuthorized
                 ? Results.NoContent()
-                : Results.StatusCode(result.DenialReason == GatewayDenialReason.AgentUnavailable ? 503 : 403);
+                // Nginx auth_request accepts only 2xx, 401, or 403. Every
+                // fail-closed denial must therefore be represented as 403;
+                // returning 503 here is converted by Nginx into a public 500.
+                : Results.StatusCode(StatusCodes.Status403Forbidden);
         });
         return application;
     }
